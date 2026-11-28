@@ -12,3 +12,5 @@
 | 08 Publishing | Vercel web build, Electron target configs and manual packaging workflow | Tested signed/notarized builds and public desktop releases |
 
 Never equate a ready Vercel deployment with complete desktop functionality. No remote localhost proxy or secrets in source. Only open sites you are authorized to test.
+## 0.3.0
+Loopback companion implementation, token pairing, real Playwright browser contexts, streamed viewport previews and basic interaction, audit and screenshot export. Hosted iframe mode explicitly warns about embedding restrictions. Pending end-to-end validation on macOS/Windows/Linux, CI repair, full device coverage, desktop releases, and full advanced sync/agent integration.

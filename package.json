@@ -1,6 +1,6 @@
 {
   "name": "vewport",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "main": "desktop/main.cjs",
@@ -18,7 +18,8 @@
     "audit": "node scripts/audit.mjs",
     "ai": "node scripts/ai.mjs",
     "test:browser": "node scripts/smoke.mjs",
-    "audit:compare": "node scripts/compare.mjs"
+    "audit:compare": "node scripts/compare.mjs",
+    "companion": "npm run build && node scripts/companion.mjs"
   },
   "dependencies": {
     "playwright": "^1.51.1"

@@ -55,3 +55,15 @@ Brand: Vewport. / #0C0B0E / #F55815 / #FFFFFF. The SVG icon is a flat reconstruc
 - Production web build is not the desktop browser; external iframe restrictions remain. No credentials, cloud proxy, or signed binaries shipped. New features require runtime verification before production claims.
 
 Action mirroring (desktop, Developer tools): optional and disabled by default. Test environments only. Same-origin/same-path selectors, safe non-form clicks and text/search inputs explicitly marked autocomplete=off; excludes common sensitive fields and synthetic events. Matching DOM structures are required. Never use on live checkout or administrative workflows.
+
+## Local Engine
+
+The hosted web preview cannot reliably embed websites that set frame restrictions, or access some local HTTP services. Vewport now includes a loopback-only Playwright companion. It creates real browser contexts on your computer, streams viewport screenshots and forwards basic pointer, scroll and keyboard input. It does not proxy arbitrary HTTP requests on Vercel or rewrite site headers.
+
+    npm install
+    npx playwright install
+    npm run companion
+
+Keep the terminal open. Open http://127.0.0.1:4178 (recommended), click Local Engine, and paste the pairing token displayed in your terminal. Alternatively try pairing from https://vewport.vercel.app; browser local-network restrictions may require using the local page. Enter the actual website URL and add devices. The token is randomly generated per launch and held in memory only. The service binds to 127.0.0.1, requires an exact origin and token, and never exposes a public relay. Up to six isolated contexts; viewport cap 3840×2160. Do not share the token, expose the port, or use untrusted sites. Browser binaries must be installed locally.
+
+The streamed view supports basic click, scroll, keyboard, screenshot and audit. It is not a full remote desktop protocol: drag gestures, IME, advanced synchronization, live DevTools and some browser APIs are not supported in this mode. Desktop Electron tools remain separate. No claim that all websites will load: login, CAPTCHA, local network restrictions and browser-specific compatibility can still matter.
