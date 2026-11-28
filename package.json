@@ -19,7 +19,8 @@
     "ai": "node scripts/ai.mjs",
     "test:browser": "node scripts/smoke.mjs",
     "audit:compare": "node scripts/compare.mjs",
-    "companion": "npm run build && node scripts/companion.mjs"
+    "companion": "npm run build && node scripts/companion.mjs",
+    "test:companion": "node scripts/companion-smoke.mjs"
   },
   "dependencies": {
     "playwright": "^1.51.1"
