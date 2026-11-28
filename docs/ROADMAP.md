@@ -17,3 +17,5 @@ Loopback companion implementation, token pairing, real Playwright browser contex
 
 ## 0.4.0
 Added Arabic/English UI localization with RTL, original documented Thmanyah web font sources (no font binaries copied), mini sidebar, free-position canvas, drag/pan, device resizing, CSS frame classes, point inspector, temporary CSS editor, network panel, full-page capture and 60-second streamed preview recording, clipping and interactive overlap heuristics, visual issue overlays and AI report panel. Runtime, localization coverage, security, model-specific frame accuracy, direct agent code editing, full synchronization, CI and signed installer validation remain open.
+
+0.4.0 follow-up: companion navigation/scroll synchronization, explicit interval reload, font cascade correction, Arabic RTL and free-canvas smoke assertions, and companion inspector/CSS/full-page assertions. Tests have not been confirmed passing. Full direct coding-agent editing, true HMR, complete translation, exact device frames, platform signing and verified release remain acceptance gaps.
