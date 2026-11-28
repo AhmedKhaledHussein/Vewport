@@ -53,3 +53,5 @@ Brand: Vewport. / #0C0B0E / #F55815 / #FFFFFF. The SVG icon is a flat reconstruc
 - In-memory screenshot baselines with pixel diff export; CLI visual comparison `npm run audit:compare -- reports/baseline reports/current` (1% threshold).
 - Axe accessibility violations in Playwright audit. Browser smoke test: `npm run build`, `npx playwright install chromium`, `npm run test:browser`.
 - Production web build is not the desktop browser; external iframe restrictions remain. No credentials, cloud proxy, or signed binaries shipped. New features require runtime verification before production claims.
+
+Action mirroring (desktop, Developer tools): optional and disabled by default. Test environments only. Same-origin/same-path selectors, safe non-form clicks and text/search inputs explicitly marked autocomplete=off; excludes common sensitive fields and synthetic events. Matching DOM structures are required. Never use on live checkout or administrative workflows.
