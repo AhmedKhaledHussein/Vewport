@@ -14,3 +14,6 @@
 Never equate a ready Vercel deployment with complete desktop functionality. No remote localhost proxy or secrets in source. Only open sites you are authorized to test.
 ## 0.3.0
 Loopback companion implementation, token pairing, real Playwright browser contexts, streamed viewport previews and basic interaction, audit and screenshot export. Hosted iframe mode explicitly warns about embedding restrictions. Pending end-to-end validation on macOS/Windows/Linux, CI repair, full device coverage, desktop releases, and full advanced sync/agent integration.
+
+## 0.4.0
+Added Arabic/English UI localization with RTL, original documented Thmanyah web font sources (no font binaries copied), mini sidebar, free-position canvas, drag/pan, device resizing, CSS frame classes, point inspector, temporary CSS editor, network panel, full-page capture and 60-second streamed preview recording, clipping and interactive overlap heuristics, visual issue overlays and AI report panel. Runtime, localization coverage, security, model-specific frame accuracy, direct agent code editing, full synchronization, CI and signed installer validation remain open.
