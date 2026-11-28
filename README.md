@@ -45,3 +45,11 @@ The Electron Builder configuration targets macOS DMG/ZIP, Windows NSIS and Linux
 See [implementation roadmap](docs/ROADMAP.md). Device names, CSS viewport, DPR, touch and user-agent metadata are imported directly from the installed Playwright catalog. Desktop presets are logical dimensions, not hardware claims. Catalog coverage is not exhaustive, especially legacy and newest models. No real hardware testing is implied. Desktop live inspection is heuristic and the web version cannot inspect cross-origin frames. Scroll and navigation sync are desktop-only and best-effort; clicks, inputs and network throttling are not yet synchronized. Workspaces are local browser storage. No accounts, payments, cloud sync, extension, published installer or production deployment is included.
 
 Brand: Vewport. / #0C0B0E / #F55815 / #FFFFFF. The SVG icon is a flat reconstruction of the approved device motif, not the original raster artwork.
+
+## 0.2.0 additions
+
+- Interactive offline sample in web mode, local named workspaces, duplicate and drag-to-reorder controls.
+- Desktop CDP viewport/DPR/touch, network throttling, page color scheme, network summaries and detached DevTools. Some CDP controls may be unavailable while DevTools is attached.
+- In-memory screenshot baselines with pixel diff export; CLI visual comparison `npm run audit:compare -- reports/baseline reports/current` (1% threshold).
+- Axe accessibility violations in Playwright audit. Browser smoke test: `npm run build`, `npx playwright install chromium`, `npm run test:browser`.
+- Production web build is not the desktop browser; external iframe restrictions remain. No credentials, cloud proxy, or signed binaries shipped. New features require runtime verification before production claims.

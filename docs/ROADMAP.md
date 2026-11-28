@@ -1,16 +1,14 @@
-# Eight-phase implementation matrix
+# Vewport implementation and acceptance matrix — 0.2.0
 
-| Phase | Implemented in this initial release | Remaining acceptance gates |
+| Phase | Code shipped | Pending verification / functionality |
 |---|---|---|
-| 01 Premium UI | Full-height dark/light workspace, orange accents, grid, accessible controls, reduced motion, reconstructed icon | Original brand assets, marketing page, visual review across browsers |
-| 02 Devices | Generated Playwright catalog, category/search, custom size, rotation, DPR metadata, desktop logical presets | Verified historical iPhones, Samsung/Xiaomi/other model catalog and provenance, newest-device updates |
-| 03 Multi-device browser | Up to six interactive frames/desktop guests, independent guest sessions, zoom and frame toggles | Resizable draggable canvas, reliable frame-block detection, full CDP metrics and touch for live preview |
-| 04 Localhost and synchronization | Local desktop HTTP(S), master navigation and proportional scroll sync, local workspace storage | Synchronize click/input, SPA history, robust live reload and browser storage policy |
-| 05 Debugging | Guest console, viewport capture, basic in-page diagnostics | Full element inspector, network waterfall, CSS editor, network throttling |
-| 06 Automated testing | Playwright CLI with browser-specific profiles and screenshots, overflow/target/alt heuristics, JSON report | axe accessibility, visual regression baselines, overlap and clipping validation, test suites and performance budgets |
-| 07 AI integration | Copy structured prompt and opt-in local CLI API request | In-app model settings, agent connectors, codebase mapping and safe patch review |
-| 08 Desktop/publishing | Electron configuration, platform packaging workflow, Vercel config, CI | Lockfile, dependency/security audit, signed installers, notarization, release artifacts, production deployment |
+| 01 Design | Brand tokens, dark/light workspace, device canvas, interactive demo, tools and saved workspace dialogs | Original approved raster/vector asset integration, marketing page, polished visual review |
+| 02 Devices | Playwright descriptors, logical desktop presets, search/filter/custom viewports | Complete historical and current manufacturer-verified device database |
+| 03 Browser | Six previews, rotation, zoom, duplicate, drag order, isolated Electron sessions, CDP metrics and touch | Cross-platform live browser testing, pan/resize, real device tests |
+| 04 Localhost | Electron local access, scroll and navigation sync, named projects | Click/input synchronization and SPA edge cases; hot reload validation |
+| 05 Debugging | Network presets/logs, detached DevTools, console, screenshots, session reset, page appearance | Integrated inspector/network waterfall and security review |
+| 06 Testing | Playwright audit, axe, screenshot baseline/diff in UI and CLI, unit and browser smoke tests | Verified CI, cross-browser tests, stable overlap/clipping diagnostics |
+| 07 AI | Export audit prompts and optional local OpenAI CLI | Direct agent integrations, reviewable code patches, opt-in UI credentials |
+| 08 Publishing | Vercel web build, Electron target configs and manual packaging workflow | Tested signed/notarized builds and public desktop releases |
 
-## Definition of done
-
-Each phase requires passing automated checks, real browser smoke tests and documented limitations. Device emulation is not real hardware. The hosted web mode must respect frame policies; no header rewriting, public localhost relay, or insecure proxy. Release only after review of Electron guest security, dependency audit and packaging tests. Never store credentials or private reports in this public repository.
+Never equate a ready Vercel deployment with complete desktop functionality. No remote localhost proxy or secrets in source. Only open sites you are authorized to test.
