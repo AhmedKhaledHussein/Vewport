@@ -1,0 +1,59 @@
+{
+  "name": "vewport",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.cjs",
+  "description": "Every screen. One workspace.",
+  "author": "Vewport",
+  "scripts": {
+    "predev": "node scripts/devices.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "prebuild": "node scripts/devices.mjs",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1",
+    "desktop": "npm run build && electron .",
+    "dist": "npm run build && electron-builder --publish never",
+    "test": "node --test tests/*.test.mjs",
+    "audit": "node scripts/audit.mjs",
+    "ai": "node scripts/ai.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.51.1"
+  },
+  "devDependencies": {
+    "vite": "^7.0.0",
+    "electron": "latest",
+    "electron-builder": "^26.0.0"
+  },
+  "build": {
+    "appId": "com.vewport.desktop",
+    "productName": "Vewport",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "desktop/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.developer-tools"
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ]
+    }
+  }
+}

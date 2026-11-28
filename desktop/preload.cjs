@@ -1,0 +1,1 @@
+const {contextBridge}=require('electron');contextBridge.exposeInMainWorld('vewportDesktop',Object.freeze({version:'0.1.0'}));

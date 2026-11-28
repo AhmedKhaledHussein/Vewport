@@ -1,0 +1,8 @@
+node_modules/
+dist/
+release/
+reports/
+src/devices.generated.json
+.env*
+!.env.example
+.DS_Store

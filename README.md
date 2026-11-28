@@ -1,7 +1,47 @@
 # Vewport.
 
-Every screen. One workspace.
+**Every screen. One workspace.**
 
-A responsive testing workspace for web developers.
+Vewport is a responsive testing workspace for web developers. This is a first implementation, not a production-certified replacement for Sizzy.
 
-Initial development repository. See the implementation and roadmap in subsequent commits.
+## Quick start
+
+Node.js 22.12+ and npm are recommended.
+
+    npm install
+    npm run dev
+
+Open the local Vite URL. Enter a public website or localhost URL, select devices, rotate, zoom, and save the workspace automatically. Web mode uses iframes and cannot guarantee that a target allows embedding or mixed-content access.
+
+### Desktop
+
+    npm run desktop
+
+Electron opens the locally built workspace and uses isolated guest browser sessions. HTTP(S) pages and localhost are supported without a remote proxy. Guest pages cannot use Node.js, privileged preload APIs, popup windows or permission requests. This remains a prototype requiring security review; only open trusted targets. Desktop preview uses viewport dimensions and user-agent hints; it is not full native-device emulation. Electron webview is subject to upstream API changes.
+
+### Automated audit
+
+    npx playwright install
+    npm run audit -- http://localhost:3000 "iPhone 13" "Pixel 7" "Desktop Chrome"
+
+On Linux CI, use Playwright install --with-deps if needed. Reports include screenshots, overflow heuristics, small targets for review, missing alt counts and page errors. A flagged overflow or failed device returns a nonzero exit code. Findings are heuristic; intentionally offscreen elements may be false positives. No automatic CSS changes.
+
+### AI / coding assistants
+
+Use Copy AI fix prompt in the diagnostics drawer, or:
+
+    npm run ai -- reports/<run>/audit.json
+
+Optional external AI request: set OPENAI_API_KEY and OPENAI_MODEL in your local shell, then append --send. This sends the audit report to the OpenAI API; inspect it first because URLs and errors may contain sensitive data. API charges may apply. No keys are stored in the public repository.
+
+### Packaging and hosting
+
+    npm run dist
+
+The Electron Builder configuration targets macOS DMG/ZIP, Windows NSIS and Linux AppImage on corresponding build hosts. GitHub Actions has a manual desktop packaging workflow; builds are unsigned until signing and notarization are configured. Vercel can host the web-only build; do not deploy a localhost proxy or a Chromium engine to Vercel.
+
+## Status and limitations
+
+See [implementation roadmap](docs/ROADMAP.md). Device names, CSS viewport, DPR, touch and user-agent metadata are imported directly from the installed Playwright catalog. Desktop presets are logical dimensions, not hardware claims. Catalog coverage is not exhaustive, especially legacy and newest models. No real hardware testing is implied. Desktop live inspection is heuristic and the web version cannot inspect cross-origin frames. Scroll and navigation sync are desktop-only and best-effort; clicks, inputs and network throttling are not yet synchronized. Workspaces are local browser storage. No accounts, payments, cloud sync, extension, published installer or production deployment is included.
+
+Brand: Vewport. / #0C0B0E / #F55815 / #FFFFFF. The SVG icon is a flat reconstruction of the approved device motif, not the original raster artwork.
