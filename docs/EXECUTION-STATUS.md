@@ -20,7 +20,7 @@ Latest verified execution commit: `f9d9a5d39f6cfa34a1904a912703039cbefd792e`
 
 | Stage | Scope | Status |
 |---|---|---|
-| 01 | Restore CI, unit tests, browser tests, and companion tests | **PARTIALLY VERIFIED** — GitHub-hosted runner assignment remains blocked; Vercel/local unit, syntax, and production-build verification now passes. Browser/companion E2E remains pending. |
+| 01 | Restore CI, unit tests, browser tests, and companion tests | **PARTIALLY VERIFIED** — GitHub-hosted runner assignment remains blocked; the Actions workflow is manual-only to avoid repeated failed runs. Vercel/local unit, syntax, and production-build verification passes. Browser/companion E2E remains pending. |
 | 02 | Real Device Engine and manufacturer-linked device specifications | **IMPLEMENTED** — versioned profile model, selected official device dimensions, model-aware frames and browser emulation. Physical-device and companion acceptance still pending. |
 | 03 | Smart Canvas coordinate system, zoom, dragging, guides, grouping, and layout | **IMPLEMENTED** — shared coordinate math, snapping, smart alignment, collision resolution, fit/align/distribute, keyboard controls, and persistence. Browser interaction tests added; not yet run. |
 | 04 | Device Library and advanced custom profiles | **IMPLEMENTED** — search, categories, favorites, recent, sort, custom create/edit/remove, and user-defined physical geometry. Browser tests added; not yet run. |
@@ -97,7 +97,7 @@ Latest verified execution commit: `f9d9a5d39f6cfa34a1904a912703039cbefd792e`
 - The Vercel build command runs `npm run verify`. The inspected deployment log reports **39 tests, 39 pass, 0 fail**, then all configured `node --check` commands completed and Vite reported `✓ built` with 21 modules transformed.
 - This confirms the unit-test, syntax-check, and production web-build gates for this commit. It does not run the Playwright browser or Local Engine companion E2E suite.
 - `npm run verify:e2e` runs the Chromium/WebKit/Firefox workspace smoke test and Local Engine companion smoke test. These scripts are syntax-checked but have not yet been executed; they require Playwright browser binaries and a localhost companion process.
-- GitHub Actions runner provisioning remains blocked; do not claim a GitHub Actions pass.
+- GitHub Actions is configured for manual dispatch only while hosted runner provisioning remains blocked; do not claim a GitHub Actions pass.
 - A Vercel-ready web build does not certify Electron, the Local Engine, native device behavior, or signed desktop installers.
 - The preview URL returned HTTP 200. Production deployment and merge to `main` are intentionally not claimed while browser/companion E2E and desktop packaging remain open.
 
