@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCatalog, getProfile, panelDimensions, validateDeviceProfile} from '../src/device-profiles.js';
-import {alignPositions, arrangeDevices, boundsForRects, calculateFitScale, distributePositions, physicalMetrics, rectsOverlap, resolveRectCollisions, smartAlignment, snapPosition, zoomPanAtPoint} from '../src/physical-scale.js';
+import {alignPositions, arrangeDevices, boundsForRects, calculateFitScale, distributePositions, fitPanelToShell, physicalMetrics, rectsOverlap, resolveRectCollisions, smartAlignment, snapPosition, zoomPanAtPoint} from '../src/physical-scale.js';
 
 const catalog = buildCatalog([]);
 
@@ -161,4 +161,19 @@ test('zooming around a cursor preserves the world point under the cursor', () =>
   const afterWorld = {x: (cursor.x - nextPan.x) / 1.6, y: (cursor.y - nextPan.y) / 1.6};
   assert.ok(Math.abs(beforeWorld.x - afterWorld.x) < 1e-9);
   assert.ok(Math.abs(beforeWorld.y - afterWorld.y) < 1e-9);
+});
+
+
+test('custom panel geometry preserves the requested viewport aspect ratio inside the shell', () => {
+  const phone = fitPanelToShell(72, 148, 390, 844, 4);
+  assert.ok(phone);
+  assert.ok(phone.width <= 64);
+  assert.ok(phone.height <= 140);
+  assert.ok(Math.abs(phone.width / phone.height - 390 / 844) < 1e-10);
+  assert.equal(phone.bezel.left, phone.bezel.right);
+  assert.equal(phone.bezel.top, phone.bezel.bottom);
+  const laptop = fitPanelToShell(304, 198, 1470, 956, 4);
+  assert.ok(laptop);
+  assert.ok(Math.abs(laptop.width / laptop.height - 1470 / 956) < 1e-10);
+  assert.equal(fitPanelToShell(10, 10, 390, 844, 4), null);
 });
