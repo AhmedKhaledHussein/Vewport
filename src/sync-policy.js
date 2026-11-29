@@ -1,6 +1,5 @@
-const sensitiveField = /password|passcode|otp|token|secret|credit|card|cvv|cvc|email|phone|address|username|login|auth|session|bank|account|routing|iban|ssn|social|tax|birth|dob|pin|security|payment|postal|zip/i;
-
 export function isSensitiveField(...values) {
+  const sensitiveField = /password|passcode|otp|token|secret|credit|card|cvv|cvc|email|phone|address|username|login|auth|session|bank|account|routing|iban|ssn|social|tax|birth|dob|pin|security|payment|postal|zip/i;
   return sensitiveField.test(values.filter(value => typeof value === 'string').join(' '));
 }
 
