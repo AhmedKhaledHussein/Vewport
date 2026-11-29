@@ -291,8 +291,20 @@ export function buildCatalog(generated = []) {
   }
   const enrichedCurated = curated.map(profile => {
     const raw = generatedById.get(profile.id) || generatedById.get(profile.name);
-    if (typeof raw?.userAgent !== 'string' || raw.userAgent.length > 1024) return structuredClone(profile);
-    return {...profile, userAgent: raw.userAgent, viewport: {...profile.viewport, userAgent: raw.userAgent}};
+    if (!raw) return structuredClone(profile);
+    const width = Number(raw.width || raw.viewport?.width || profile.viewport.width);
+    const height = Number(raw.height || raw.viewport?.height || profile.viewport.height);
+    const dpr = Number(raw.dpr || raw.deviceScaleFactor || profile.viewport.dpr);
+    const hasTouch = Boolean(raw.touch ?? raw.hasTouch ?? profile.viewport.hasTouch);
+    const isMobile = Boolean(raw.mobile ?? raw.isMobile ?? profile.viewport.isMobile);
+    const userAgent = typeof raw.userAgent === 'string' && raw.userAgent.length <= 1024 ? raw.userAgent : profile.viewport.userAgent;
+    const viewportSource = 'Playwright device descriptor; physical body dimensions remain manufacturer-sourced';
+    return {
+      ...profile,
+      width, height, dpr, touch: hasTouch, mobile: isMobile, userAgent,
+      viewport: {...profile.viewport, width, height, dpr, hasTouch, touchEnabled: hasTouch, isMobile, userAgent, source: viewportSource},
+      metadata: {...profile.metadata, viewportSource},
+    };
   });
   return [...enrichedCurated, ...generated.map(normalizeDevice).filter(Boolean)].filter(item => {
     if (seen.has(item.id)) return false;
