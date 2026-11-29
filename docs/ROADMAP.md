@@ -27,7 +27,7 @@ The active implementation branch is `codex/master-overhaul-2026-11-29` (verified
 - Stages 02–07 have implementation changes and corresponding test coverage added. The Vercel unit suite now passes 39/39; browser interaction and companion E2E tests are still pending.
 - Stage 08 is partial: desktop and AI-report workflows exist; direct code-patch application and signed desktop installers remain open.
 - Stage 09 is in progress.
-- Stage 01 remains blocked by GitHub-hosted runner allocation before job steps begin. No paid runner workaround was enabled.
+- Stage 01 remains blocked by GitHub-hosted runner allocation before job steps begin. GitHub Actions is manual-only while blocked; no paid runner workaround was enabled.
 - Vercel preview builds run `npm run verify`. The latest inspected deployment passed **39/39 unit tests**, all configured syntax checks, and the Vite production build, and returned HTTP 200.
 - Browser/companion smoke tests are available through `npm run verify:e2e`; they still require installed Playwright browser binaries and a running Local Engine companion.
 
