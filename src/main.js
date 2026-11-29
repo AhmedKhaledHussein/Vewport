@@ -165,6 +165,7 @@ function size(slot) {
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);
   slot.shell.style.setProperty('--display-top', `${contentOnly ? 0 : metrics.displayTop}px`);
+  slot.shell.style.setProperty('--shell-radius', `${contentOnly ? 0 : metrics.outerRadius}px`);
   slot.shell.style.setProperty('--screen-height', `${contentOnly ? metrics.contentHeight : metrics.outerHeight}px`);
   slot.shell.style.setProperty('--base-height', `${contentOnly ? 0 : metrics.baseHeight}px`);
   slot.shell.style.setProperty('--hinge-height', `${(Number(slot.d.shell?.hingeHeightMm) || 0) * scale}px`);
