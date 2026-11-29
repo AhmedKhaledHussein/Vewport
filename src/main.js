@@ -407,6 +407,7 @@ function renderCatalog() {
   if (!list.length) root.append(el('p', 'note', 'No matching profiles.'));
   for (const device of list) {
     const row = el('div', 'catalog-item');
+    if (device.metadata.physicalAccuracy === 'user-defined') row.classList.add('catalog-item--custom');
     const info = el('div', 'catalog-info');
     const physicalLabel = device.metadata.physicalAccuracy === 'unknown'
       ? 'physical specs unavailable'
