@@ -229,6 +229,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
       if (event.button !== 0 || event.target.closest('button')) return;
       if (!free) return;
       select(slot, event.shiftKey || event.metaKey || event.ctrlKey);
+      slot.card.focus({preventScroll: true});
       suppressCardClick = true;
       event.preventDefault();
       header.setPointerCapture(event.pointerId);
@@ -284,6 +285,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
       if (suppressCardClick) { suppressCardClick = false; return; }
       if (event.target.closest('button, input, select, iframe, webview, .viewport, .remote-screen')) return;
       select(slot, event.shiftKey || event.metaKey || event.ctrlKey);
+      slot.card.focus({preventScroll: true});
     });
     if (free) place(slot);
   }
@@ -383,7 +385,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
   $('#reset-zoom')?.addEventListener('click', resetZoom);
   $('#clear-selection')?.addEventListener('click', clearSelection);
   document.addEventListener('keydown', event => {
-    if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], dialog')) return;
+    if (event.target?.closest?.('input, textarea, select, button, a, [contenteditable="true"], dialog')) return;
     const command = event.metaKey || event.ctrlKey;
     const key = event.key.toLowerCase();
     if (command && key === 'a') { event.preventDefault(); api.selectAll(); return; }
