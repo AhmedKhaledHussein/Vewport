@@ -199,6 +199,8 @@ Configured targets are macOS DMG/ZIP, Windows NSIS, and Linux AppImage. Packages
 | <code>npm run desktop</code> | Build and launch the Electron desktop app. |
 | <code>npm run dist</code> | Package the desktop app for the current build platform. |
 | <code>npm test</code> | Run Node.js unit tests. |
+| <code>npm run verify</code> | Run unit tests, syntax checks, and the production build without GitHub Actions. |
+| <code>npm run verify:e2e</code> | Run the Playwright workspace and Local Engine companion smoke tests. |
 | <code>npm run test:browser</code> | Run the Playwright browser smoke test. |
 | <code>npm run test:companion</code> | Run the Local Engine and WebKit companion smoke test. |
 | <code>npm run audit -- URL "iPhone 13" "Pixel 7"</code> | Audit a URL using named Playwright device profiles. |
@@ -339,11 +341,16 @@ Please keep these limitations in mind:
 
 Vewport is evolving. Bug reports, reproducible test cases, and focused pull requests are welcome.
 
-Before submitting a change, run:
+Before submitting a change, run the local verification path:
 
 ~~~bash
-npm test
-npm run build
+npm run verify
+~~~
+
+For browser and companion acceptance, install the required Playwright browser binaries and run:
+
+~~~bash
+npm run verify:e2e
 ~~~
 
 For changes affecting browser previews or the companion, also install the required Playwright browsers and run the relevant browser and companion smoke tests.
