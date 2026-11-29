@@ -90,6 +90,19 @@ try {
 
       await page.getByRole('button', {name: 'Free canvas', exact: true}).click();
       assert.ok(await page.locator('#devices').evaluate(element => element.classList.contains('free-canvas')), name + ': free canvas');
+      await page.locator('.device-head').first().click();
+      assert.ok(await page.locator('.device.selected').count() >= 1, name + ': canvas selection');
+      await page.getByRole('button', {name: 'Fit selected', exact: true}).click();
+      await page.getByRole('button', {name: 'Zoom in', exact: true}).click();
+      assert.notEqual(await page.locator('#zoom-label').textContent(), '65%', name + ': canvas zoom controls');
+      await page.getByRole('button', {name: 'Reset zoom', exact: true}).click();
+      await page.keyboard.press('Control+A');
+      assert.equal(await page.locator('.device.selected').count(), await page.locator('.device').count(), name + ': select all shortcut');
+      await page.getByRole('button', {name: 'Group', exact: true}).click();
+      assert.equal(await page.locator('.device[data-group]').count(), await page.locator('.device').count(), name + ': grouping');
+      await page.getByRole('button', {name: 'Ungroup', exact: true}).click();
+      assert.equal(await page.locator('.device[data-group]').count(), 0, name + ': ungrouping');
+      await page.getByRole('button', {name: 'Clear selection', exact: true}).click();
 
       const normalUrl = fixtureUrl + '/fixture';
       await page.getByRole('textbox', {name: 'Website URL'}).fill(normalUrl);
