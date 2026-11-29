@@ -105,7 +105,7 @@ test('layout bounds include every device and smart alignment exposes usable guid
   ]);
   assert.deepEqual(bounds, {left: 10, top: 5, right: 210, bottom: 100, width: 200, height: 95});
   const alignment = smartAlignment(
-    {x: 104, y: 2, width: 80, height: 60},
+    {x: 104, y: 96, width: 80, height: 60},
     [{x: 100, y: 100, width: 80, height: 60}],
     8,
   );
