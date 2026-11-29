@@ -202,6 +202,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     status('Canvas zoom reset');
   };
   const align = axis => {
+    if (!free) setFree(true);
     const items = selection();
     if (items.length < 2) { status('Select at least two devices'); return; }
     const next = alignPositions(rectsFor(items), axis);
@@ -211,6 +212,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     persist();
   };
   const distribute = axis => {
+    if (!free) setFree(true);
     const items = selection();
     if (items.length < 3) { status('Select at least three devices'); return; }
     const next = distributePositions(rectsFor(items), axis);
@@ -346,6 +348,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     clearSelection,
     selectAll() { selected.clear(); for (const slot of slots.values()) selected.add(slot.id); emitSelection(); },
     nudgeSelected(dx, dy) {
+      if (!free) setFree(true);
       const items = selection();
       if (!items.length) return;
       items.forEach(item => {
