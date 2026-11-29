@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {buildCatalog, getProfile, panelDimensions, validateDeviceProfile} from '../src/device-profiles.js';
-import {alignPositions, distributePositions, physicalMetrics, snapPosition} from '../src/physical-scale.js';
+import {alignPositions, arrangeDevices, boundsForRects, calculateFitScale, distributePositions, physicalMetrics, rectsOverlap, resolveRectCollisions, smartAlignment, snapPosition, zoomPanAtPoint} from '../src/physical-scale.js';
 
 const catalog = buildCatalog([]);
 
@@ -95,4 +95,70 @@ test('matching Playwright descriptors enrich curated profiles with a real user a
   assert.equal(profile.viewport.height, 844);
   assert.equal(profile.viewport.hasTouch, true);
   assert.equal(profile.viewport.isMobile, true);
+});
+
+
+test('layout bounds include every device and smart alignment exposes usable guides', () => {
+  const bounds = boundsForRects([
+    {id: 'a', x: 10, y: 20, width: 100, height: 80},
+    {id: 'b', x: 150, y: 5, width: 60, height: 40},
+  ]);
+  assert.deepEqual(bounds, {left: 10, top: 5, right: 210, bottom: 100, width: 200, height: 95});
+  const alignment = smartAlignment(
+    {x: 104, y: 2, width: 80, height: 60},
+    [{x: 100, y: 100, width: 80, height: 60}],
+    8,
+  );
+  assert.equal(alignment.dx, -4);
+  assert.equal(alignment.guides[0].axis, 'vertical');
+  assert.ok(alignment.guides.some(guide => guide.axis === 'horizontal'));
+});
+
+test('collision resolver keeps dragged devices separated and inside canvas bounds', () => {
+  const moving = {x: 0, y: 0, width: 100, height: 100};
+  const targets = [{x: 90, y: 0, width: 100, height: 100}];
+  const result = resolveRectCollisions(moving, targets, 50, 0, 20);
+  assert.equal(result.changed, true);
+  assert.ok(result.rect.x >= 0);
+  assert.ok(result.rect.y >= 0);
+  assert.equal(rectsOverlap(result.rect, targets[0], 20), false);
+});
+
+test('group collision resolution treats the full selection bounds as one moving object', () => {
+  const group = {left: 20, top: 30, width: 260, height: 120};
+  const targets = [{x: 250, y: 60, width: 160, height: 100}];
+  const result = resolveRectCollisions(group, targets, 80, 0, 16);
+  assert.equal(result.changed, true);
+  assert.equal(rectsOverlap(result.rect, targets[0], 16), false);
+});
+
+test('arranged devices are laid out without overlapping and preserve their relative hardware sizes', () => {
+  const profiles = ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3'].map(id => ({id, profile: getProfile(id, catalog), rotated: false}));
+  const arranged = arrangeDevices(profiles, {scale: 1, maxWidth: 900, gap: 24, padding: 32});
+  assert.equal(arranged.length, 3);
+  for (let i = 0; i < arranged.length; i += 1) {
+    for (let j = i + 1; j < arranged.length; j += 1) {
+      assert.equal(rectsOverlap(arranged[i], arranged[j], 0), false);
+    }
+  }
+  const phone = arranged.find(item => item.id === 'iPhone 15');
+  const laptop = arranged.find(item => item.id === 'MacBook Air 13 M3');
+  assert.ok(laptop.width > phone.width * 3);
+});
+
+test('fit scale is finite and bounded for real layouts', () => {
+  const profiles = ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3'].map(id => ({id, profile: getProfile(id, catalog), rotated: false}));
+  const scale = calculateFitScale(profiles, {width: 1200, height: 720}, {min: .2, max: 4});
+  assert.ok(Number.isFinite(scale));
+  assert.ok(scale >= .2 && scale <= 4);
+});
+
+test('zooming around a cursor preserves the world point under the cursor', () => {
+  const beforePan = {x: -40, y: 25};
+  const cursor = {x: 420, y: 260};
+  const beforeWorld = {x: (cursor.x - beforePan.x) / .8, y: (cursor.y - beforePan.y) / .8};
+  const nextPan = zoomPanAtPoint(beforePan, cursor, .8, 1.6);
+  const afterWorld = {x: (cursor.x - nextPan.x) / 1.6, y: (cursor.y - nextPan.y) / 1.6};
+  assert.ok(Math.abs(beforeWorld.x - afterWorld.x) < 1e-9);
+  assert.ok(Math.abs(beforeWorld.y - afterWorld.y) < 1e-9);
 });
