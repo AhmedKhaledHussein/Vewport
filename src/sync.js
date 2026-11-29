@@ -1,5 +1,5 @@
 import {isSensitiveField,isSafeMirrorInput,isSafeMirrorAction} from './sync-policy.js';
-const guestPolicySource = `const isSensitiveField = ${isSensitiveField.toString()};\nconst isSafeMirrorInput = ${isSafeMirrorInput.toString()};\nconst isSafeMirrorAction = ${isSafeMirrorAction.toString()};`;
+export const guestPolicySource = `const isSensitiveField = ${isSensitiveField.toString()};\nconst isSafeMirrorInput = ${isSafeMirrorInput.toString()};\nconst isSafeMirrorAction = ${isSafeMirrorAction.toString()};`;
 // Explicit, desktop-only, best-effort action mirroring. No credentials, submits, or arbitrary scripts from guests.
 function installGuestRecorder(){
  if(window.__vewportRecorder)return;
