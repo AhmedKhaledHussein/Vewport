@@ -11,8 +11,8 @@ concurrency:
 jobs:
   unit:
     name: Unit tests, syntax checks and production build
-    runs-on: ubuntu-slim
-    timeout-minutes: 20
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,8 +43,8 @@ jobs:
   browser:
     name: Chromium, WebKit, Firefox and Local Engine verification
     needs: unit
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +60,7 @@ jobs:
           name: vewport-web-build
           path: dist/
       - name: Install all Playwright browser engines
-        run: npx playwright install --with-deps chromium webkit firefox
+        run: npx playwright install chromium webkit firefox
       - name: Run cross-browser workspace tests
         run: npm run test:browser
       - name: Run Local Engine companion tests
