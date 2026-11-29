@@ -1,4 +1,5 @@
-import {isSafeMirrorInput,isSafeMirrorAction} from './sync-policy.js';
+import {isSensitiveField,isSafeMirrorInput,isSafeMirrorAction} from './sync-policy.js';
+const guestPolicySource = `const isSensitiveField = ${isSensitiveField.toString()};\nconst isSafeMirrorInput = ${isSafeMirrorInput.toString()};\nconst isSafeMirrorAction = ${isSafeMirrorAction.toString()};`;
 // Explicit, desktop-only, best-effort action mirroring. No credentials, submits, or arbitrary scripts from guests.
 function installGuestRecorder(){
  if(window.__vewportRecorder)return;
@@ -17,6 +18,6 @@ function applyGuestAction(action){
 }
 export function createActionSync({slots,getActive,getEnabled,desktop,status}){
  let busy=false;
- async function tick(){if(!desktop||!getEnabled()||busy)return;const s=slots.get(getActive());if(!s?.view)return;busy=true;try{await s.view.executeJavaScript('('+installGuestRecorder.toString()+')()');const events=await s.view.executeJavaScript('window.__vewportRecorder?.drain()||[]');if(!Array.isArray(events))return;for(const e of events.slice(0,20)){if(!isSafeMirrorAction(e,{origin:e?.origin,pathname:e?.pathname}))continue;const action={kind:e.kind,path:e.path,origin:e.origin,pathname:e.pathname,value:typeof e.value==='string'?e.value.slice(0,200):'',elementType:e.elementType,inForm:Boolean(e.inForm),download:Boolean(e.download),hrefOrigin:e.hrefOrigin,input:e.input};const script='('+applyGuestAction.toString()+')('+JSON.stringify(action)+')';await Promise.allSettled([...slots.values()].filter(x=>x!==s&&x.view).map(x=>x.view.executeJavaScript(script)))}}catch{}finally{busy=false}}
+ async function tick(){if(!desktop||!getEnabled()||busy)return;const s=slots.get(getActive());if(!s?.view)return;busy=true;try{await s.view.executeJavaScript('(()=>{'+guestPolicySource+';('+installGuestRecorder.toString()+')()})()');const events=await s.view.executeJavaScript('window.__vewportRecorder?.drain()||[]');if(!Array.isArray(events))return;for(const e of events.slice(0,20)){if(!isSafeMirrorAction(e,{origin:e?.origin,pathname:e?.pathname}))continue;const action={kind:e.kind,path:e.path,origin:e.origin,pathname:e.pathname,value:typeof e.value==='string'?e.value.slice(0,200):'',elementType:e.elementType,inForm:Boolean(e.inForm),download:Boolean(e.download),hrefOrigin:e.hrefOrigin,input:e.input};const script='(()=>{'+guestPolicySource+';return ('+applyGuestAction.toString()+')('+JSON.stringify(action)+')})()';await Promise.allSettled([...slots.values()].filter(x=>x!==s&&x.view).map(x=>x.view.executeJavaScript(script)))}}catch{}finally{busy=false}}
  const timer=setInterval(tick,250);return ()=>clearInterval(timer)
 }
