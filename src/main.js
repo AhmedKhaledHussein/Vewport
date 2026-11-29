@@ -277,12 +277,13 @@ const pairDialog = el('dialog', 'settings-dialog'); pairDialog.innerHTML = '<div
 const notifications = $('#notifications');
 const notificationObserver = new MutationObserver(() => { notifications.hidden = notifications.children.length === 0; });
 notificationObserver.observe(notifications, {childList: true});
+const dismissNotification = node => { if (!node || node.classList.contains('toast-exit')) return; node.classList.add('toast-exit'); setTimeout(() => node.remove(), 180); };
 const showEngineHint = text => {
   let hint = $('#engine-hint');
   if (!hint) {
     hint = el('div', 'engine-notification'); hint.id = 'engine-hint';
     const header = el('div', 'notification-header');
-    header.append(el('strong', 'notification-device', 'Workspace'), button('Dismiss notification', () => hint.remove(), 'close', 'icon-only notification-close'));
+    header.append(el('strong', 'notification-device', 'Workspace'), button('Dismiss notification', () => dismissNotification(hint), 'close', 'icon-only notification-close'));
     const message = el('span', 'notification-message');
     const actions = el('div', 'notification-actions');
     actions.append(button('Open Local Vewport', () => openLocalWorkspace(), null, 'with-text'), button('Connect Local Engine', () => pairDialog.showModal(), null, 'with-text'));
@@ -292,7 +293,7 @@ const showEngineHint = text => {
   hint.hidden = false;
   notifications.hidden = false;
 };
-const hideEngineHint = () => { const hint = $('#engine-hint'); if (hint) hint.remove(); };
+const hideEngineHint = () => dismissNotification($('#engine-hint'));
 
 const pairForm = $('#pair-form');
 previews = installPreviewStates({el, button, notificationRoot: notifications, connect: () => pairDialog.showModal(), retry: slot => load(slot, slot.requested), web: slot => load(slot, slot.requested, true), external, cancel: cancelPreview, cloud: slot => cloud?.show([slot]), openLocalWorkspace, isCloudAvailable: () => cloudAvailable});
