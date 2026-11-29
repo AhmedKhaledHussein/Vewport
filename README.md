@@ -77,3 +77,5 @@ Local Engine synchronization now includes best-effort active-device navigation a
 
 ## 0.5.0 preview recovery
 Auto mode recommends the paired local browser and, when disconnected, shows an explicit unverified preview card for public sites rather than asserting embedding success. Select Try Web Preview or Web Preview mode to attempt embedding. An iframe load only yields an unverified status strip, never a ready status. Private/HTTP targets on HTTPS use Local Engine. The companion exposes authenticated health metadata and a 12-hour launch token, with bounded frame retry and heartbeat. The same token is in memory only; restart to renew. Realistic, minimal and content-only frames and frame colors are visual only. No public proxy or security-header rewriting.
+
+For the local companion, use the Local Engine dialog and Open local workspace if hosted HTTPS cannot connect. Run diagnostics checks authenticated health and opens an actual Chromium about:blank page (does not prove target URL navigation). Fit all considers width and height. Remote resize retains the context. Test reports should distinguish standalone unit checks, real browser tests and build deployment.

@@ -1,1 +1,1 @@
-const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('vewportDesktop',Object.freeze({version:'0.2.0',guest:(id,action,data)=>ipcRenderer.invoke('vewport:guest',id,action,data)}));
+const {contextBridge,ipcRenderer}=require('electron');contextBridge.exposeInMainWorld('vewportDesktop',Object.freeze({version:'0.5.0',external:url=>ipcRenderer.invoke('vewport:external',url),guest:(id,action,data)=>ipcRenderer.invoke('vewport:guest',id,action,data)}));

@@ -1,4 +1,4 @@
-const {app,BrowserWindow,session,ipcMain,webContents}=require('electron');
+const {app,BrowserWindow,session,ipcMain,webContents,shell}=require('electron');
 const path=require('node:path');
 const allowed=u=>{try{const x=new URL(u);return ['http:','https:'].includes(x.protocol)&&!x.username&&!x.password}catch{return false}};
 const guests=new Map();
@@ -14,5 +14,6 @@ case 'requests':return [...state.requests.values()];
 case 'inspect':g.openDevTools({mode:'detach'});return true;
 case 'clear':await g.session.clearStorageData();return true;
 default:throw new Error('Unsupported preview action')}});
+ipcMain.handle('vewport:external',(event,url)=>{if(!BrowserWindow.fromWebContents(event.sender)||!allowed(url))throw Error('Invalid external URL');return shell.openExternal(url)});
 function createWindow(){const win=new BrowserWindow({width:1440,height:920,minWidth:640,minHeight:500,backgroundColor:'#0C0B0E',title:'Vewport',webPreferences:{preload:path.join(__dirname,'preload.cjs'),nodeIntegration:false,contextIsolation:true,sandbox:true,webSecurity:true,webviewTag:true}});const host=win.webContents;host.setWindowOpenHandler(()=>({action:'deny'}));host.on('will-navigate',e=>e.preventDefault());host.on('will-attach-webview',(e,p,params)=>{if(!allowed(params.src)||!/^vewport-\d+$/.test(params.partition||'')){e.preventDefault();return}delete p.preload;delete p.preloadURL;p.nodeIntegration=false;p.nodeIntegrationInSubFrames=false;p.contextIsolation=true;p.sandbox=true;p.webSecurity=true;p.allowRunningInsecureContent=false;p.webviewTag=false;delete params.allowpopups;const ses=session.fromPartition(params.partition);ses.setPermissionRequestHandler((_wc,_permission,cb)=>cb(false));ses.setPermissionCheckHandler(()=>false);ses.removeAllListeners('will-download');ses.on('will-download',e=>e.preventDefault())});host.on('did-attach-webview',(_e,g)=>{track(host,g);g.setWindowOpenHandler(()=>({action:'deny'}));g.on('will-navigate',(e,u)=>{if(!allowed(u))e.preventDefault()});g.on('will-redirect',(e,u)=>{if(!allowed(u))e.preventDefault()});protocol(g,'Network.enable').catch(()=>{})});win.loadFile(path.join(__dirname,'../dist/index.html'))}
 app.whenReady().then(()=>{session.defaultSession.setPermissionRequestHandler((_w,_p,cb)=>cb(false));createWindow();app.on('activate',()=>{if(!BrowserWindow.getAllWindows().length)createWindow()})});app.on('window-all-closed',()=>{if(process.platform!=='darwin')app.quit()});
