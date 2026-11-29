@@ -57,7 +57,7 @@ if (localWorkspaceOrigin && new URL(location.href).searchParams.has('url')) hist
 let canvasZoom = Number(saved.canvasZoom || saved.zoom) || 0.65;
 let scaleMode = ['physical', 'fit', 'manual'].includes(saved.scaleMode) ? saved.scaleMode : 'physical';
 let manualScale = Number(saved.manualScale) || 0.65;
-let fitScale = Number(saved.fitScale) || 1.4;
+let fitScale = Number(saved.fitScale) || 1;
 let sync = false;
 let active = null;
 let report = [];
@@ -102,11 +102,11 @@ app.innerHTML = `
     <div class="status-item"><span>Zoom</span><strong id="zoom-label">65%</strong></div>
   </section>
   <section class="canvas-toolbar">
-    <div class="toolbar-group"><span class="eyebrow">Canvas</span><button class="btn" id="arrange" type="button">Arrange</button><button class="btn" id="fit-all" type="button">Fit all</button><button class="btn" id="reset-canvas" type="button">Reset</button></div>
+    <div class="toolbar-group"><span class="eyebrow">Canvas</span><button class="btn" id="arrange" type="button">Arrange</button><button class="btn" id="fit-all" type="button">Fit all</button><button class="btn" id="fit-selected" type="button">Fit selected</button><button class="btn" id="reset-canvas" type="button">Reset</button></div>
     <div class="toolbar-group"><button class="btn" id="free-canvas-toggle" type="button" aria-label="Free canvas" aria-pressed="false">Free canvas</button><button class="btn" id="snap-toggle" type="button" aria-pressed="true">Snap</button><button class="btn" id="group-selected" type="button">Group</button><button class="btn" id="ungroup-selected" type="button">Ungroup</button><button class="btn" id="align-horizontal" type="button">Align H</button><button class="btn" id="align-vertical" type="button">Align V</button><button class="btn" id="distribute-horizontal" type="button">Distribute H</button><button class="btn" id="distribute-vertical" type="button">Distribute V</button></div>
-    <div class="toolbar-group toolbar-group-end"><select id="scale-mode" aria-label="Scale mode"><option value="physical">Physical proportion</option><option value="fit">Fit canvas</option><option value="manual">Manual scale</option></select><input id="scale-range" type="range" min="20" max="110" step="1" aria-label="Manual scale"><select id="frame-mode" aria-label="Frame style"><option value="realistic">Realistic</option><option value="minimal">Minimal</option><option value="content">Content only</option><option value="outline">Outline</option></select><select id="frame-color" aria-label="Frame color"><option value="graphite">Graphite</option><option value="silver">Silver</option><option value="black">Black</option><option value="white">White</option></select></div>
+    <div class="toolbar-group"><button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button><button class="btn" id="zoom-in" type="button" aria-label="Zoom in">+</button><button class="btn" id="reset-zoom" type="button">100%</button><button class="btn" id="clear-selection" type="button">Clear selection</button></div><div class="toolbar-group toolbar-group-end"><select id="scale-mode" aria-label="Scale mode"><option value="physical">Physical proportion</option><option value="fit">Fit canvas</option><option value="manual">Manual scale</option></select><input id="scale-range" type="range" min="20" max="110" step="1" aria-label="Manual scale"><select id="frame-mode" aria-label="Frame style"><option value="realistic">Realistic</option><option value="minimal">Minimal</option><option value="content">Content only</option><option value="outline">Outline</option></select><select id="frame-color" aria-label="Frame color"><option value="graphite">Graphite</option><option value="silver">Silver</option><option value="black">Black</option><option value="white">White</option></select></div>
   </section>
-  <main id="canvas" aria-label="Device workspace">
+  <main id="canvas" aria-label="Device workspace" tabindex="0">
     <div id="empty" class="empty"><img id="empty-logo" src="./brand/mark-dark.png" alt="Vewport"><p class="eyebrow">Vewport / Workspace</p><h1>Build for every screen<span>.</span></h1><p>Enter a URL, add device profiles, and compare the same browser viewport across one spatial canvas.</p><small id="hint"></small></div>
     <div id="devices"></div>
   </main>
@@ -124,7 +124,7 @@ $('#url').value = currentUrl;
 document.documentElement.dataset.theme = saved.theme === 'light' ? 'light' : 'dark';
 
 const BASE_PHYSICAL_SCALE = 3.2;
-const getScale = () => scaleMode === 'fit' ? fitScale : (scaleMode === 'manual' ? BASE_PHYSICAL_SCALE * manualScale : BASE_PHYSICAL_SCALE) * canvasZoom;
+const getScale = () => BASE_PHYSICAL_SCALE * (scaleMode === 'fit' ? fitScale : scaleMode === 'manual' ? manualScale : 1);
 function updateScaleLabel() { $('#scale-label').textContent = scaleMode === 'physical' ? 'Physical' : scaleMode === 'fit' ? 'Fit canvas' : 'Manual'; $('#zoom-label').textContent = `${Math.round(canvasZoom * 100)}%`; }
 function persist() {
   try {
@@ -192,7 +192,12 @@ function size(slot) {
   if (slot.laptopBase) slot.laptopBase.hidden = !metrics.physicalAvailable || !['laptop', 'desktop'].includes(slot.d.category) || contentOnly;
   if (slot.view && desktop && slot.ready) advanced?.applyProfile(slot);
 }
-function setZoom(value) { canvasZoom = Math.max(.16, Math.min(1.4, Number(value) || .65)); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); for (const slot of slots.values()) size(slot); persist(); }
+function setZoom(value) { canvasZoom = Math.max(.12, Math.min(2.5, Number(value) || 1)); if (scaleMode !== 'manual') $('#scale-range').value = String(Math.round(canvasZoom * 100)); updateScaleLabel(); canvasTools?.setZoom(); persist(); }
+function recalculateFitScale() {
+  const width = Math.max(160, ($('#canvas')?.clientWidth || 960) - 60) / canvasZoom;
+  const height = Math.max(160, ($('#canvas')?.clientHeight || 640) - 96) / canvasZoom;
+  fitScale = calculateFitScale([...slots.values()].map(slot => ({id: slot.id, profile: slot.d, rotated: slot.rotated})), {width, height, min: .2, max: 4, scale: BASE_PHYSICAL_SCALE});
+}
 function clearPreview(slot) { cloud?.release(slot); clearTimeout(slot.navTimer); slot.navId = (slot.navId || 0) + 1; slot.ready = false; slot.view?.remove(); slot.view = null; slot.viewport.replaceChildren(); slot.stateLayer?.remove(); slot.stateLayer = null; }
 function cancelPreview(slot) { clearPreview(slot); if (slot.remote) bridge.close(slot); previews.set(slot, 'unavailable', 'Navigation cancelled.', ''); }
 function openBrowserUrl(url) {
@@ -263,11 +268,11 @@ function add(device, rotated = false, position = null) {
   if (slots.size >= MAX_DEVICES) { status(`Maximum ${MAX_DEVICES} devices. Remove one first.`); return false; }
   const d = normalizeDevice(device);
   if (!d || !validSize(d.width, d.height)) { status('Invalid device profile'); return false; }
-  const id = String(++seq); const card = el('article', 'device'); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
+  const id = String(++seq); const card = el('article', 'device'); card.tabIndex = 0; card.setAttribute('aria-label', `${d.name} device preview`); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
   const frame = createDeviceFrame(d); const {shell, detail, displayStage, viewport, laptopBase, notice} = frame;
   const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, view: null, canvasPosition: position};
   info.append(name, dim, stateLabel); head.append(info, actions); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
-  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
+  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; if (scaleMode === 'fit') recalculateFitScale(); size(slot); canvasTools?.refresh(); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); if (scaleMode === 'fit') recalculateFitScale(); canvasTools?.refresh(); updateCount(); }, 'close'));
   card.addEventListener('pointerenter', () => { active = id; }); card.addEventListener('pointerdown', () => { active = id; });
   if (currentUrl) load(slot, currentUrl); else if (!desktop && advanced?.sampleActive) advanced.sample(slot); else viewport.append(el('div', 'placeholder', 'Ready for a URL'));
   size(slot); canvasTools?.attach(slot); updateCount();
@@ -288,8 +293,8 @@ $('#close-tools').addEventListener('click', () => { $('#tools-drawer').hidden = 
 for (const item of document.querySelectorAll('[data-tool]')) item.addEventListener('click', () => { const tool = item.dataset.tool; if (tool === 'library') $('#library').showModal(); else if (tool === 'audit') audit(); else if (tool === 'capture') { const slot = canvasTools?.selected[0] || slots.values().next().value; if (slot) capture(slot); } else if (tool === 'frames') $('#frame-mode').focus(); else status(`${item.textContent} ready`); });
 
 $('#scale-mode').value = scaleMode; $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); $('#frame-mode').value = frameMode; $('#frame-color').value = frameColor; updateScaleLabel();
-$('#scale-mode').addEventListener('change', event => { scaleMode = event.target.value; if (scaleMode === 'fit') fitScale = calculateFitScale([...slots.values()].map(slot => ({profile: slot.d, rotated: slot.rotated})), {width: $('#canvas').clientWidth - 60, height: $('#canvas').clientHeight - 96, min: .35, max: 4}); for (const slot of slots.values()) size(slot); updateScaleLabel(); persist(); });
-$('#scale-range').addEventListener('input', event => { const value = Number(event.target.value) / 100; if (scaleMode === 'manual') manualScale = value; else canvasZoom = value; for (const slot of slots.values()) size(slot); updateScaleLabel(); persist(); });
+$('#scale-mode').addEventListener('change', event => { scaleMode = event.target.value; if (scaleMode === 'fit') recalculateFitScale(); for (const slot of slots.values()) size(slot); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); canvasTools?.refresh(); persist(); });
+$('#scale-range').addEventListener('input', event => { const value = Number(event.target.value) / 100; if (scaleMode === 'manual') { manualScale = value; for (const slot of slots.values()) size(slot); canvasTools?.refresh(); persist(); } else setZoom(value); });
 $('#frame-mode').addEventListener('change', event => { frameMode = event.target.value; for (const slot of slots.values()) size(slot); persist(); });
 $('#frame-color').addEventListener('change', event => { frameColor = event.target.value; for (const slot of slots.values()) size(slot); persist(); });
 $('#url-form').addEventListener('submit', event => { event.preventDefault(); navigateAll($('#url').value); });
@@ -327,7 +332,7 @@ pairForm.addEventListener('submit', async event => { event.preventDefault(); con
 if (!desktop) { $('.top-right').prepend(button('Local Engine', () => pairDialog.showModal(), null, 'engine-button')); $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; }
 
 cloud = createCloud({el, button, status, slots, previews, dimensions});
-canvasTools = installCanvas({$, slots, status, size, persist, getZoom: () => canvasZoom, getScale, setScale: options => { if (options.mode === 'fit') { fitScale = calculateFitScale([...slots.values()].map(slot => ({profile: slot.d, rotated: slot.rotated})), {...options.bounds, min: .35, max: 4}); scaleMode = 'fit'; $('#scale-mode').value = 'fit'; for (const slot of slots.values()) size(slot); updateScaleLabel(); } if (options.mode === 'manual' && options.zoom) { scaleMode = 'manual'; manualScale = options.zoom / Math.max(.1, canvasZoom); $('#scale-mode').value = 'manual'; setZoom(options.zoom); } persist(); } });
+canvasTools = installCanvas({$, slots, status, size, persist, getZoom: () => canvasZoom, getScale, setScale: options => { if (options.mode === 'canvas-zoom' && options.zoom) setZoom(options.zoom); persist(); } });
 installPanels({$, el, button, slots, status, output, download, desktop, bridge, getActive: () => active, getReport: () => report, audit, dimensions});
 advanced = installAdvanced({desktop, $, el, button, slots, status, output, download, add, size, persist, dimensions, getReport: () => report, getUrl: () => currentUrl, getActive: () => active, load, navigateAll, resetWorkspace, enableActionSync: value => { actionSync = Boolean(value); }, getActionSync: () => actionSync});
 
@@ -349,8 +354,9 @@ $('#custom').addEventListener('submit', event => { event.preventDefault(); const
 
 const restored = Array.isArray(saved.slots) ? saved.slots.slice(0, MAX_DEVICES).filter(item => item?.d && validSize(item.d.width || item.d.viewport?.width, item.d.height || item.d.viewport?.height)).map(item => ({...item, d: getProfile(item.d.id, catalog) || normalizeDevice(item.d)})) : [];
 for (const item of restored) { add(item.d, Boolean(item.rotated), item.position); const restoredSlot = [...slots.values()].at(-1); if (restoredSlot && item.groupId) { restoredSlot.groupId = item.groupId; restoredSlot.card.dataset.group = item.groupId; } } if (!slots.size) defaults.forEach(profile => add(profile));
-setZoom(canvasZoom); if (saved.freeCanvas) canvasTools.setFree(true); updateCount(); if (!currentUrl && !desktop) advanced.demo(); else if (currentUrl) showEngineHint('Web Preview respects website embedding rules. If a screen is blank, connect Local Engine.');
+setZoom(canvasZoom); if (saved.freeCanvas) canvasTools.setFree(true, true); updateCount(); if (!currentUrl && !desktop) advanced.demo(); else if (currentUrl) showEngineHint('Web Preview respects website embedding rules. If a screen is blank, connect Local Engine.');
 if (saved.canvasPan) canvasTools.setPan(saved.canvasPan);
+window.addEventListener('resize', () => { if (scaleMode === 'fit') { recalculateFitScale(); for (const slot of slots.values()) size(slot); } canvasTools?.refresh(); });
 createActionSync({slots, getActive: () => active, getEnabled: () => actionSync, desktop, status});
 let refreshTimer = null; const live = button('Live reload', () => { if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; live.classList.remove('selected'); status('Live reload stopped'); return; } if (!confirm('Reload all previews every 10 seconds? Unsaved page state may be lost.')) return; live.classList.add('selected'); refreshTimer = setInterval(() => { for (const slot of slots.values()) reload(slot); }, 10000); status('Reload every 10s'); }); $('#fit-all').after(live);
 let scrollBusy = false; setInterval(async () => { if (!desktop || !sync || scrollBusy) return; const slot = slots.get(active); if (!slot?.view) return; scrollBusy = true; try { const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)'); if (Number.isFinite(ratio)) await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${Math.max(0, Math.min(1, ratio))})`))); } catch {} finally { scrollBusy = false; } }, 350);
