@@ -34,3 +34,5 @@ Hide the Cloud Browser engine and per-device actions unless the API reports enab
 
 ## 0.6.2 direct local previews
 Auto/Web mode directly attempts localhost, loopback and private LAN targets inside browser iframes. Local-target iframes delegate only the granular `loopback-network` and `local-network` permissions; public site frames receive no such delegation. Local Engine remains an optional fallback for frame restrictions and browser limitations. Chrome may require a one-time user permission; no browser permission is silently bypassed.
+
+Saved local URLs wait for an explicit Go action on page restore so Chrome's first Local Network Access request always starts from a user gesture.

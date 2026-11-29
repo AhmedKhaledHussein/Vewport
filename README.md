@@ -91,3 +91,5 @@ English interface typography uses the approved Vewport identity font, Inter. Ara
 ## 0.6.2 direct localhost previews
 
 Auto and Web Preview now attempt `localhost`, `127.0.0.1`, `::1`, `.localhost`, `.local`, and private LAN IP targets directly in the browser iframe. No companion install, terminal command, pairing token, or Local Engine dialog is required for the first attempt. Local-target iframes alone receive the `loopback-network; local-network` Permissions Policy delegation; public website iframes do not receive those permissions. On Chrome 145+, the browser may show a one-time Loopback network permission prompt for localhost or Local network for private LAN addresses. Allow Vewport when prompted. If a target blocks iframe embedding or the browser permission is denied, use the optional Local Engine or open the target in a new tab. The hosted Vewport app does not proxy localhost through Vercel.
+
+Saved localhost URLs are not automatically navigated on initial page load. Press Go to start the first local navigation from a user gesture, as required by Chrome Local Network Access. After permission is granted, the browser remembers the site's permission.
