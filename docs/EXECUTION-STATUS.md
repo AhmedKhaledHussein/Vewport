@@ -28,7 +28,7 @@ Application version at baseline: 0.7.0
 | Stage | Scope | Status |
 |---|---|---|
 | 01 | Restore CI, unit tests, browser tests, and companion tests | BLOCKED — hosted runner assignment fails before any step on ubuntu-24.04, ubuntu-slim, and windows-latest |
-| 02 | Real Device Engine and verified device specifications | NOT STARTED |
+| 02 | Real Device Engine and verified device specifications | IMPLEMENTED — Vercel preview build READY (200 response); browser/companion runtime tests remain pending and the stage is not closed |
 | 03 | Smart Canvas coordinate system, zoom, dragging, guides, and grouping | NOT STARTED |
 | 04 | Device Library and advanced custom profiles | NOT STARTED |
 | 05 | Premium responsive workspace redesign | NOT STARTED |
@@ -48,6 +48,22 @@ Application version at baseline: 0.7.0
 - Replaced the public GitHub dependency in the browser smoke test with a deterministic local HTTP fixture.
 - Added explicit coverage for a normal interactive page, a legitimately white page, a frame-blocked page, local-network permission delegation, RTL/LTR, theme persistence, saved workspace behavior, and content-only frames.
 - Expanded Local Engine companion coverage to verify real Chromium, WebKit, and Firefox browser sessions.
+
+## Stage 02 changes on the execution branch
+
+- Added a versioned device-profile schema that keeps CSS viewport, DPR, touch/mobile flags, manufacturer chassis dimensions, display panel dimensions, bezel geometry, and shell details separate.
+- Added manufacturer-sourced physical profiles for iPhone 15/14 Pro/13/SE (3rd gen)/16/17/17 Pro, Galaxy S24/S25, Pixel 7/9, iPad (10th gen), iPad Air 11 M2, Galaxy Tab S9, MacBook Air 13 M3, and Surface Laptop 5 13.5.
+- Derived display panel width/height from published display diagonal and native resolution where manufacturers do not publish panel width/height; documented that derivation separately from measured chassis dimensions.
+- Imported matching Playwright descriptor viewport, DPR, user-agent, touch, and mobile values where available.
+- Kept unverified generic laptop/desktop presets explicitly viewport-only; no invented millimetre values are shown for those profiles.
+- Added model-family hardware renderers for iPhone, iPhone SE, Android phone, iPad, Android tablet, MacBook, Windows laptop, and desktop monitor shells.
+- Added model-aware cutout, button, camera, speaker, home-button, hinge, keyboard-deck, and trackpad details using CSS/SVG-free DOM elements rather than generic raster mockups.
+- Reworked physical metrics to contain the complete CSS viewport inside the physical display instead of cropping it, and kept DPR pixel dimensions separate from CSS viewport dimensions.
+- Wired DPR, touch, mobile viewport mode, user-agent and orientation emulation into the Local Engine and Electron Chromium engine. Firefox limitations are explicit.
+- Added unit assertions for profile validation, derived panel geometry, physical/viewport separation, no-crop scaling, orientation, unknown hardware, descriptor enrichment, alignment and distribution.
+- Added Local Engine smoke assertions for a Chromium mobile context with DPR 3, touch, mobile mode, and iPhone user agent.
+- Added `docs/DEVICE-SPECIFICATIONS.md` with official manufacturer sources and explicit emulation limitations.
+- Vercel preview for commit `abba967be4456ec983d3471c56446af31bddb6e5` reached READY; the preview URL returned HTTP 200. This verifies the web production build/deployment path only. It does not verify browser interactions, Local Engine, Electron, or the newly added tests.
 
 ## Verification policy
 
