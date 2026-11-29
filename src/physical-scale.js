@@ -105,23 +105,17 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
 export function calculateFitScale(devices, bounds, options = {}) {
   const padding = options.padding ?? 48;
   const gap = options.gap ?? 32;
-  if (!devices.length || bounds.width <= 0 || bounds.height <= 0) return options.min ?? 0.25;
-  const maxScale = options.max ?? 1;
-  const minScale = options.min ?? 0.16;
-  let low = minScale;
-  let high = maxScale;
-  for (let i = 0; i < 24; i += 1) {
-    const mid = (low + high) / 2;
-    const rows = arrangeDevices(devices, {scale: mid, gap, padding, maxWidth: bounds.width});
-    const right = Math.max(...rows.map(item => item.x + item.width), 0) + padding;
-    const bottom = Math.max(...rows.map(item => item.y + item.height), 0) + padding;
-    if (right <= bounds.width && bottom <= bounds.height) low = mid;
-    else high = mid;
-  }
-  return clamp(low, minScale, maxScale);
+  if (!devices.length || bounds.width <= 0 || bounds.height <= 0) return options.min ?? 0.16;
+  const baseScale = options.scale ?? 3.2;
+  const layout = arrangeDevices(devices, {scale: baseScale, gap, padding, maxWidth: options.maxWidth || bounds.width});
+  const world = boundsForRects(layout);
+  if (!world) return options.min ?? 0.16;
+  const zoomX = Math.max(1, bounds.width - padding * 2) / Math.max(1, world.width);
+  const zoomY = Math.max(1, bounds.height - padding * 2) / Math.max(1, world.height);
+  return clamp(Math.min(zoomX, zoomY), options.min ?? 0.12, options.max ?? 2);
 }
 
-export function arrangeDevices(devices, {scale = 0.6, gap = 32, padding = 48, maxWidth = 1400, order = 'category'} = {}) {
+export function arrangeDevices(devices, {scale = 3.2, gap = 32, padding = 48, maxWidth = 1400, order = 'category'} = {}) {
   const sorted = [...devices].sort((a, b) => {
     if (order === 'manufacturer') return String(a.profile?.manufacturer || '').localeCompare(String(b.profile?.manufacturer || ''));
     if (order === 'size') return (b.profile?.physical?.outerWidthMm || 0) - (a.profile?.physical?.outerWidthMm || 0);
@@ -135,8 +129,8 @@ export function arrangeDevices(devices, {scale = 0.6, gap = 32, padding = 48, ma
   let lastCategory = '';
   for (const item of sorted) {
     const metric = physicalMetrics(item.profile || item, item.rotated, scale);
-    const width = metric.outerWidth;
-    const height = metric.outerHeight + metric.baseHeight;
+    const width = Math.max(metric.outerWidth, Number(item.layoutWidth) || 0);
+    const height = Math.max(metric.outerHeight + metric.baseHeight, Number(item.layoutHeight) || 0);
     const category = item.profile?.category || '';
     if (x > padding && (x + width > maxWidth - padding || (lastCategory && category !== lastCategory && x > maxWidth * 0.66))) {
       x = padding;
@@ -149,6 +143,61 @@ export function arrangeDevices(devices, {scale = 0.6, gap = 32, padding = 48, ma
     lastCategory = category;
   }
   return result;
+}
+
+export function boundsForRects(rects) {
+  if (!rects.length) return null;
+  const left = Math.min(...rects.map(item => item.x));
+  const top = Math.min(...rects.map(item => item.y));
+  const right = Math.max(...rects.map(item => item.x + item.width));
+  const bottom = Math.max(...rects.map(item => item.y + item.height));
+  return {left, top, right, bottom, width: right - left, height: bottom - top};
+}
+
+export function rectsOverlap(a, b, gap = 0) {
+  return a.x < b.x + b.width + gap && a.x + a.width + gap > b.x
+    && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
+}
+
+export function smartAlignment(moving, targets, threshold = 8) {
+  let bestX = null;
+  let bestY = null;
+  const movingX = [moving.x, moving.x + moving.width / 2, moving.x + moving.width];
+  const movingY = [moving.y, moving.y + moving.height / 2, moving.y + moving.height];
+  for (const target of targets) {
+    const targetX = [target.x, target.x + target.width / 2, target.x + target.width];
+    const targetY = [target.y, target.y + target.height / 2, target.y + target.height];
+    for (const x of movingX) for (const tx of targetX) {
+      const delta = tx - x;
+      if (Math.abs(delta) <= threshold && (!bestX || Math.abs(delta) < Math.abs(bestX.delta))) {
+        bestX = {delta, value: tx, start: Math.min(moving.y, target.y), end: Math.max(moving.y + moving.height, target.y + target.height)};
+      }
+    }
+    for (const y of movingY) for (const ty of targetY) {
+      const delta = ty - y;
+      if (Math.abs(delta) <= threshold && (!bestY || Math.abs(delta) < Math.abs(bestY.delta))) {
+        bestY = {delta, value: ty, start: Math.min(moving.x, target.x), end: Math.max(moving.x + moving.width, target.x + target.width)};
+      }
+    }
+  }
+  return {
+    dx: bestX?.delta || 0,
+    dy: bestY?.delta || 0,
+    guides: [
+      ...(bestX ? [{axis: 'vertical', value: bestX.value, start: bestX.start, end: bestX.end}] : []),
+      ...(bestY ? [{axis: 'horizontal', value: bestY.value, start: bestY.start, end: bestY.end}] : []),
+    ],
+  };
+}
+
+export function zoomPanAtPoint(pan, cursor, oldZoom, newZoom) {
+  const previous = positive(oldZoom) ? Number(oldZoom) : 1;
+  const next = positive(newZoom) ? Number(newZoom) : previous;
+  const ratio = next / previous;
+  return {
+    x: cursor.x - (cursor.x - pan.x) * ratio,
+    y: cursor.y - (cursor.y - pan.y) * ratio,
+  };
 }
 
 export function snapPosition(position, options = {}) {
