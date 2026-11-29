@@ -40,3 +40,10 @@ Saved local URLs wait for an explicit Go action on page restore so Chrome's firs
 
 ## 0.6.3 Safari local workspace
 Hosted Safari is detected before any local-target iframe is created. Loopback/private HTTP targets route immediately to a clear Safari-specific state with an Open Local Vewport action instead of a 25-second spinner. The local workspace accepts a validated `?url=` launch target, auto-pairs with the same-origin companion, and requests Playwright WebKit for each device preview. The companion browser selection is allowlisted. CI installs Chromium and WebKit and the companion smoke test checks a real WebKit screenshot.
+
+
+## 0.8.0 — Real Device Engine implementation
+
+The execution branch now includes a versioned physical device profile model, manufacturer-linked body measurements, display panel derivation from published diagonal/native resolution, Playwright viewport descriptor enrichment, model-family hardware renderers, and Local Engine/Electron DPR + touch + user-agent emulation. Generic viewport-only presets are explicitly labelled as not physically measured. See [Device Specifications](./DEVICE-SPECIFICATIONS.md) and [Execution Status](./EXECUTION-STATUS.md).
+
+Vercel preview for the implementation commit reached READY and returned HTTP 200. The preview build does not replace Unit, Playwright browser, Local Engine companion, or Electron runtime tests. GitHub Actions runner allocation remains blocked, so Stage 02 is implemented but not marked closed until runtime tests execute.
