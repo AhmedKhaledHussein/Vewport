@@ -1,110 +1,372 @@
-# Vewport.
+<p align="center">
+  <img src="./public/brand/mark.svg" alt="Vewport brand mark" width="112" />
+</p>
 
-**Every screen. One workspace.**
+<h1 align="center">Vewport.</h1>
 
-Vewport is a responsive testing workspace for web developers. This is a first implementation, not a production-certified replacement for Sizzy.
+<p align="center">
+  <strong>EVERY SCREEN. ONE WORKSPACE.</strong>
+</p>
 
-## Quick start
+<p align="center">
+  A focused workspace for testing responsive websites across multiple browser viewports.
+  Preview, inspect, compare, and diagnose — without constantly resizing one browser window.
+</p>
 
-Node.js 22.12+ and npm are recommended.
+<p align="center">
+  <a href="https://vewport.vercel.app"><strong>Open Vewport</strong></a>
+  &nbsp;·&nbsp;
+  <a href="./docs/ROADMAP.md">Roadmap</a>
+  &nbsp;·&nbsp;
+  <a href="./docs/CLOUD.md">Cloud Browser pilot notes</a>
+</p>
 
-    npm install
-    npm run dev
+<p align="center">
+  <img src="https://img.shields.io/badge/preview-0.6.3-F55815?style=flat-square" alt="Preview 0.6.3" />
+  <img src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat-square&logo=javascript&logoColor=111111" alt="JavaScript ES2022" />
+  <img src="https://img.shields.io/badge/Vite-7.x-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 7" />
+  <img src="https://img.shields.io/badge/Playwright-1.51%2B-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright" />
+  <img src="https://img.shields.io/badge/Electron-39.x-47848F?style=flat-square&logo=electron&logoColor=white" alt="Electron 39" />
+  <img src="https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=nodedotjs&logoColor=white" alt="Node.js 22" />
+</p>
 
-Open the local Vite URL. Enter a public website or localhost URL, select devices, rotate, zoom, and save the workspace automatically. Web mode uses iframes. Localhost and private-network URLs are attempted directly in the browser; Chrome may ask once for Loopback network / Local network access. A target can still refuse iframe embedding.
+---
 
-### Desktop
+## What is Vewport?
 
-    npm run desktop
+Vewport is a responsive website testing workspace for people who build and review websites.
 
-Electron opens the locally built workspace and uses isolated guest browser sessions. HTTP(S) pages and localhost are supported without a remote proxy. Guest pages cannot use Node.js, privileged preload APIs, popup windows or permission requests. This remains a prototype requiring security review; only open trusted targets. Desktop preview uses viewport dimensions and user-agent hints; it is not full native-device emulation. Electron webview is subject to upstream API changes.
+Enter a public website or a local development URL, add device profiles, and view the same page across multiple viewport sizes in one workspace. Switch between preview engines when browser restrictions get in the way, then use built-in diagnostics and capture tools to investigate layout issues.
 
-### Automated audit
+Instead of repeatedly changing the dimensions of one browser window, Vewport gives you a shared place to compare how a page behaves at different screen sizes.
 
-    npx playwright install
-    npm run audit -- http://localhost:3000 "iPhone 13" "Pixel 7" "Desktop Chrome"
+### Who is it for?
 
-On Linux CI, use Playwright install --with-deps if needed. Reports include screenshots, overflow heuristics, small targets for review, missing alt counts and page errors. A flagged overflow or failed device returns a nonzero exit code. Findings are heuristic; intentionally offscreen elements may be false positives. No automatic CSS changes.
+- **Frontend and web developers** who need to check layouts while building responsive interfaces.
+- **UI/UX and product designers** who want to review spacing, hierarchy, and behavior across screen sizes.
+- **QA engineers and testers** who need repeatable viewport checks, screenshots, and diagnostic reports.
+- **Independent makers and product teams** who want a faster feedback loop before shipping a website.
 
-### AI / coding assistants
+### The idea
 
-Use Copy AI fix prompt in the diagnostics drawer, or:
+One URL. Multiple viewports. A single, organized workspace.
 
-    npm run ai -- reports/<run>/audit.json
+Vewport is designed to make responsive review more focused: keep the page, device profiles, and useful diagnostics together instead of scattering the work across tabs and manually resized windows.
 
-Optional external AI request: set OPENAI_API_KEY and OPENAI_MODEL in your local shell, then append --send. This sends the audit report to the OpenAI API; inspect it first because URLs and errors may contain sensitive data. API charges may apply. No keys are stored in the public repository.
+---
 
-### Packaging and hosting
+## What you can do with Vewport
 
-    npm run dist
+| Capability | What it does |
+| --- | --- |
+| **Multi-device workspace** | Preview a page in up to six device slots at the same time. |
+| **Device profiles** | Use Playwright device descriptors with viewport, DPR, touch, and user-agent metadata. |
+| **Custom viewports** | Create custom width and height presets for project-specific breakpoints. |
+| **Device controls** | Rotate, reload, duplicate, remove, zoom, and reorder previews. |
+| **Canvas workspace** | Switch between row layout and a free canvas, drag devices, pan, and fit the workspace. |
+| **Frame appearance** | Choose Realistic, Minimal, or Content Only frames, with selectable frame colors. These are visual presentation modes, not manufacturer-certified hardware models. |
+| **Multiple preview engines** | Use browser-based Web Preview, the local Playwright companion, or the Electron desktop app. |
+| **Responsive diagnostics** | Review possible overflow, clipping, small interactive targets, overlapping controls, missing image alt text, and page errors. |
+| **Accessibility checks** | The Playwright audit includes axe-core accessibility violation reporting. |
+| **Screenshots and comparison** | Capture previews, save audit screenshots, and generate pixel-difference reports against a previous audit. |
+| **Developer tools** | Use the Inspector, temporary CSS preview, diagnostic overlays, Console, and Network summaries where the selected engine supports them. |
+| **Browser conditions** | In the desktop app, emulate network conditions and page color scheme, and apply viewport, DPR, and touch settings. |
+| **Localization and themes** | Switch between English and Arabic (RTL), and between Dark and Light themes. |
+| **Saved workspaces** | Save named workspace configurations locally in the browser. |
 
-The Electron Builder configuration targets macOS DMG/ZIP, Windows NSIS and Linux AppImage on corresponding build hosts. GitHub Actions has a manual desktop packaging workflow; builds are unsigned until signing and notarization are configured. Vercel can host the web-only build; do not deploy a localhost proxy or a Chromium engine to Vercel.
+Feature availability depends on the selected engine. The engine guide below explains the differences.
 
-## Status and limitations
+---
 
-See [implementation roadmap](docs/ROADMAP.md). Device names, CSS viewport, DPR, touch and user-agent metadata are imported directly from the installed Playwright catalog. Desktop presets are logical dimensions, not hardware claims. Catalog coverage is not exhaustive, especially legacy and newest models. No real hardware testing is implied. Desktop live inspection is heuristic and the web version cannot inspect cross-origin frames. Scroll and navigation sync are desktop-only and best-effort; clicks, inputs and network throttling are not yet synchronized. Workspaces are local browser storage. No accounts, payments, cloud sync, extension, published installer or production deployment is included.
+## Choose the right preview engine
 
-Brand: Vewport. / #0C0B0E / #F55815 / #FFFFFF. The SVG icon is a flat reconstruction of the approved device motif, not the original raster artwork.
+Vewport has three primary ways to render a target website. They are complementary modes, not interchangeable implementations.
 
-## 0.2.0 additions
+| Engine | Best for | Important details |
+| --- | --- | --- |
+| **Web Preview** | Quick checks of public websites and supported local URLs | Uses a browser iframe. Sites can block embedding through CSP or X-Frame-Options. Local-network permissions may be required by the browser. |
+| **Local Engine** | Localhost, private-network sites, and websites that cannot be embedded | Runs Playwright browser contexts on your computer and streams rendered previews to Vewport. Supports Chromium, WebKit, and Firefox when the corresponding browser binaries are installed. |
+| **Desktop App** | A standalone workspace with deeper browser controls | Uses Electron and isolated browser guest sessions. Provides Chromium DevTools Protocol controls, network simulation, page appearance emulation, console/network information, and detached DevTools. |
 
-- Interactive offline sample in web mode, local named workspaces, duplicate and drag-to-reorder controls.
-- Desktop CDP viewport/DPR/touch, network throttling, page color scheme, network summaries and detached DevTools. Some CDP controls may be unavailable while DevTools is attached.
-- In-memory screenshot baselines with pixel diff export; CLI visual comparison `npm run audit:compare -- reports/baseline reports/current` (1% threshold).
-- Axe accessibility violations in Playwright audit. Browser smoke test: `npm run build`, `npx playwright install chromium`, `npm run test:browser`.
-- Production web build is not the desktop browser; external iframe restrictions remain. No credentials, cloud proxy, or signed binaries shipped. New features require runtime verification before production claims.
+### Web Preview
 
-Action mirroring (desktop, Developer tools): optional and disabled by default. Test environments only. Same-origin/same-path selectors, safe non-form clicks and text/search inputs explicitly marked autocomplete=off; excludes common sensitive fields and synthetic events. Matching DOM structures are required. Never use on live checkout or administrative workflows.
+The hosted web application attempts to display the target site in an iframe.
 
-## Local Engine
+This is the quickest way to start, but it follows normal browser security rules. A website that sends restrictive frame headers may appear blank or unavailable. Vewport does not remove or rewrite those headers.
 
-The hosted web preview cannot reliably embed websites that set frame restrictions, or access some local HTTP services. Vewport now includes a loopback-only Playwright companion. It creates real browser contexts on your computer, streams viewport screenshots and forwards basic pointer, scroll and keyboard input. It does not proxy arbitrary HTTP requests on Vercel or rewrite site headers.
+For localhost and private-network targets, the browser may ask you to grant local-network access. Safari requires the Local Vewport workspace for hosted-page localhost testing.
 
-    npm install
-    npx playwright install
-    npm run companion
+### Local Engine
 
-Keep the terminal open. Open http://127.0.0.1:4178 (recommended), click Local Engine, and paste the pairing token displayed in your terminal. Alternatively try pairing from https://vewport.vercel.app; browser local-network restrictions may require using the local page. Enter the actual website URL and add devices. The token is randomly generated per launch and held in memory only. The service binds to 127.0.0.1, requires an exact origin and token, and never exposes a public relay. Up to six isolated contexts; viewport cap 3840×2160. Do not share the token, expose the port, or use untrusted sites. Browser binaries must be installed locally.
+The Local Engine is an optional companion process that runs on your computer.
 
-The streamed view supports basic click, scroll, keyboard, screenshot and audit. It is not a full remote desktop protocol: drag gestures, IME, advanced synchronization, live DevTools and some browser APIs are not supported in this mode. Desktop Electron tools remain separate. No claim that all websites will load: login, CAPTCHA, local network restrictions and browser-specific compatibility can still matter.
+It creates isolated Playwright browser contexts, renders the target locally, and streams viewport screenshots back to the workspace. Basic pointer, scroll, and keyboard interaction is forwarded to the local browser.
 
-Local engine smoke test: `npm run build && npx playwright install chromium && npm run test:companion`. It uses a temporary localhost fixture with X-Frame-Options DENY and CSP frame-ancestors none. This verifies the intended route without modifying the target site's security headers. Run on a free port 4178.
+The companion:
 
-## Studio 0.4.0
-Switch English / العربية in the top bar. Thmanyah uses the original portfolio-documented webfont URLs and ss01 feature; font files are not redistributed. The mini sidebar exposes Inspector, temporary CSS, Network, capture and AI report tools. Free canvas supports device dragging via grips and panning via the canvas toggle; resize is per device. The point inspector and overlays are heuristic. Full page capture and screenshot-stream recordings require Local Engine; recordings are not native browser video and are limited to 60 seconds. CSS preview changes are temporary. Direct coding-agent execution and signed releases remain future work. See the roadmap for verification gaps.
+- Binds to <code>127.0.0.1:4178</code> only.
+- Uses a random pairing token held in memory.
+- Expires the launch token after 12 hours.
+- Supports up to six active device contexts.
+- Enforces a maximum preview viewport of 3840 × 2160.
+- Does not act as a public proxy or route localhost traffic through Vercel.
 
-Local Engine synchronization now includes best-effort active-device navigation and proportional scrolling. Live reload is an explicit 10-second polling/reload control, not framework HMR. Electron click/input synchronization remains opt-in. Local Engine interaction synchronization is limited to navigation and scrolling. Localization covers common controls; technical messages and site content can remain in English.
+The streamed workspace is not a full remote-desktop protocol. Complex drag gestures, IME input, some browser APIs, and advanced synchronization are not supported in every mode.
 
-## 0.5.0 preview recovery
-Auto mode recommends the paired local browser and, when disconnected, shows an explicit unverified preview card for public sites rather than asserting embedding success. Select Try Web Preview or Web Preview mode to attempt embedding. An iframe load only yields an unverified status strip, never a ready status. Private/localhost targets on HTTPS are attempted directly in a browser iframe with the relevant Chrome Local Network Access permissions; public HTTP targets still require the Local Engine. The companion exposes authenticated health metadata and a 12-hour launch token, with bounded frame retry and heartbeat. The same token is in memory only; restart to renew. Realistic, minimal and content-only frames and frame colors are visual only. No public proxy or security-header rewriting.
+### Desktop App
 
-For the local companion, use the Local Engine dialog and Open local workspace if hosted HTTPS cannot connect. Run diagnostics checks authenticated health and opens an actual Chromium about:blank page (does not prove target URL navigation). Fit all considers width and height. Remote resize retains the context. Test reports should distinguish standalone unit checks, real browser tests and build deployment.
+The Electron desktop app uses isolated guest browser sessions for website previews. It provides deeper local browser controls than the hosted iframe mode, including viewport and DPR emulation, touch emulation, network throttling presets, page color-scheme emulation, request summaries, console messages, and detached DevTools.
 
-## 0.6.0 browser routing
-Auto mode now attempts an actual iframe for public URLs when no local engine is connected. This still cannot guarantee success for GitHub or other frame-restricted sites. On the companion's exact local origin (http://127.0.0.1:4178), pairing is automatic via a same-origin POST with Fetch Metadata and a custom header; cross-origin hosted pairing still requires the terminal token. Restart the companion to renew the token. Cloud Browser is an operator-only pilot disabled by default. See docs/CLOUD.md. It is NOT a publicly enabled browsing service.
+These are browser-emulation capabilities — not a claim of testing on physical hardware or reproducing every native browser/device behavior.
 
+---
 
-## 0.6.1 typography and cloud availability
-English interface typography uses the approved Vewport identity font, Inter. Arabic remains Thmanyah. The Cloud Browser option is capability-gated: it is only added to the engine selector and per-device actions when the server's /api/cloud endpoint confirms the provider is configured. Old saved cloud selections safely fall back to Auto while unavailable. An unavailable cloud pilot no longer opens a dead-end modal.
+## Get started
 
+### Requirements
 
-## 0.6.2 direct localhost previews
+- Node.js **22.12 or newer** recommended.
+- npm.
+- A supported desktop operating system for the Electron app.
+- Playwright browser binaries for the engines you plan to use.
 
-Auto and Web Preview now attempt `localhost`, `127.0.0.1`, `::1`, `.localhost`, `.local`, and private LAN IP targets directly in the browser iframe. No companion install, terminal command, pairing token, or Local Engine dialog is required for the first attempt. Local-target iframes alone receive the `loopback-network; local-network` Permissions Policy delegation; public website iframes do not receive those permissions. On Chrome 145+, the browser may show a one-time Loopback network permission prompt for localhost or Local network for private LAN addresses. Allow Vewport when prompted. If a target blocks iframe embedding or the browser permission is denied, use the optional Local Engine or open the target in a new tab. The hosted Vewport app does not proxy localhost through Vercel.
+### 1. Clone the repository
 
-Saved localhost URLs are not automatically navigated on initial page load. Press Go to start the first local navigation from a user gesture, as required by Chrome Local Network Access. After permission is granted, the browser remembers the site's permission.
+~~~bash
+git clone https://github.com/AhmedKhaledHussein/Vewport.git
+cd Vewport
+~~~
 
+### 2. Install dependencies and browsers
 
-## 0.6.3 Safari localhost support
-
-Safari does not currently implement the Local Network Access permissions used by Chromium to embed a loopback or private-network HTTP target from a hosted HTTPS page. Vewport therefore does not start a doomed iframe or wait for a 25-second timeout in Safari. It offers a Safari-specific Local Vewport route instead.
-
-From a Mac terminal, in the Vewport repository folder run:
-
-```bash
+~~~bash
 npm install
-npx playwright install chromium webkit
-npm run companion
-```
+npx playwright install
+~~~
 
-Then click **Open Local Vewport** in the hosted Safari page. The companion serves the same Vewport workspace at `http://127.0.0.1:4178`; it auto-pairs on this exact loopback origin, receives the target URL through a validated local-workspace query parameter, and renders device previews using Playwright WebKit. Apple device profiles use WebKit by default as well. No pairing token is needed on the local workspace. Keep the terminal process running. This does not proxy localhost through Vercel or bypass Safari's security model. The direct iframe path remains available in browsers that support it.
+Playwright device profiles are generated automatically before the development server and production build run.
+
+### 3. Start the web workspace
+
+~~~bash
+npm run dev
+~~~
+
+Open the local URL printed by Vite. Enter a public website or a local address such as <code>http://localhost:3000</code>, then add the device profiles you want to review.
+
+### 4. Start the Local Engine (optional)
+
+~~~bash
+npm run companion
+~~~
+
+This command builds the web workspace and starts the local companion at:
+
+<code>http://127.0.0.1:4178</code>
+
+Keep the terminal open while using it. The terminal prints a temporary pairing token. Open the local workspace directly, or choose Local Engine in the hosted workspace and enter the token when prompted.
+
+For Safari localhost testing, use **Open Local Vewport** from the hosted Safari page. The local workspace uses Playwright WebKit when the WebKit browser binary is installed.
+
+For Chrome, allow the browser's Loopback network or Local network permission if it asks. If a direct iframe preview remains blank, use the Local Engine.
+
+### 5. Run the desktop app (optional)
+
+~~~bash
+npm run desktop
+~~~
+
+This builds the web workspace and opens it in Electron.
+
+To create a platform package on the corresponding build host:
+
+~~~bash
+npm run dist
+~~~
+
+Configured targets are macOS DMG/ZIP, Windows NSIS, and Linux AppImage. Packages are unsigned until signing and notarization are configured.
+
+---
+
+## Common commands
+
+| Command | Purpose |
+| --- | --- |
+| <code>npm run dev</code> | Start the Vite development server. |
+| <code>npm run build</code> | Generate device profiles and build the web app. |
+| <code>npm run preview</code> | Preview the production web build locally. |
+| <code>npm run companion</code> | Build the web app and start the Local Engine. |
+| <code>npm run desktop</code> | Build and launch the Electron desktop app. |
+| <code>npm run dist</code> | Package the desktop app for the current build platform. |
+| <code>npm test</code> | Run Node.js unit tests. |
+| <code>npm run test:browser</code> | Run the Playwright browser smoke test. |
+| <code>npm run test:companion</code> | Run the Local Engine and WebKit companion smoke test. |
+| <code>npm run audit -- URL "iPhone 13" "Pixel 7"</code> | Audit a URL using named Playwright device profiles. |
+| <code>npm run audit:compare -- reports/baseline reports/current</code> | Compare screenshots from two audit runs and export pixel diffs. |
+| <code>npm run ai -- reports/&lt;run&gt;/audit.json</code> | Generate a coding-assistant repair prompt from an audit report. |
+
+### Responsive audit example
+
+Start your local website first, then run:
+
+~~~bash
+npm run audit -- http://localhost:3000 "iPhone 13" "Pixel 7" "Desktop Chrome"
+~~~
+
+Reports are written under <code>reports/</code>. The audit checks for likely horizontal overflow, clipping, small interactive targets, possible interactive overlap, missing image alt text, page errors, and axe-core accessibility violations.
+
+Audit findings are diagnostic hints, not automatic proof of a defect. Some checks are heuristic and may produce false positives — for example, intentionally off-screen elements. Vewport does not automatically rewrite your website's CSS.
+
+### Optional AI-assisted review
+
+Generate a repair prompt locally:
+
+~~~bash
+npm run ai -- reports/<run>/audit.json
+~~~
+
+To send the report to the OpenAI API, set <code>OPENAI_API_KEY</code> and <code>OPENAI_MODEL</code> in your local shell and add <code>--send</code>:
+
+~~~bash
+OPENAI_API_KEY=your_key OPENAI_MODEL=your_model npm run ai -- reports/<run>/audit.json --send
+~~~
+
+Review the report before sending it. It may contain target URLs and browser errors, and API charges may apply. Never commit API keys or other secrets.
+
+---
+
+## How it fits together
+
+~~~mermaid
+flowchart TD
+    UI["Vewport workspace<br/>Vite + JavaScript"] --> ROUTER{"Preview engine"}
+    ROUTER --> WEB["Web Preview<br/>Browser iframe"]
+    ROUTER --> LOCAL["Local Engine<br/>Loopback companion"]
+    ROUTER --> DESKTOP["Desktop App<br/>Electron"]
+    LOCAL --> PW["Playwright contexts"]
+    DESKTOP --> GUEST["Isolated browser guests"]
+    GUEST --> CDP["Chromium DevTools Protocol"]
+    PW --> OUTPUT["Rendered previews<br/>Interaction · Capture · Diagnostics"]
+    CDP --> OUTPUT
+    UI --> AUDIT["Responsive audit<br/>Playwright + axe-core"]
+    AUDIT --> REPORT["JSON report<br/>Screenshots · Pixel diffs"]
+~~~
+
+### Project structure
+
+~~~text
+Vewport/
+├── api/                  # Optional server-side Cloud Browser pilot endpoint
+├── desktop/               # Electron main process and isolated preload
+├── docs/                  # Roadmap, acceptance notes, and cloud pilot guidance
+├── public/brand/          # Vewport brand mark
+├── scripts/               # Device generation, companion, audit, AI, and test scripts
+├── src/
+│   ├── advanced.js        # Desktop browser controls and advanced actions
+│   ├── bridge.js          # Local Engine connection and preview bridge
+│   ├── canvas.js          # Free canvas, device movement, and pan controls
+│   ├── core.js            # URL, viewport, and diagnostic utilities
+│   ├── diagnostics.js     # Inspector, temporary CSS, and issue overlays
+│   ├── i18n.js            # English and Arabic localization
+│   ├── main.js            # Workspace application and preview orchestration
+│   ├── panels.js          # Developer tools and diagnostic panels
+│   ├── preview-state.js   # Preview routing and state handling
+│   ├── sync.js            # Optional desktop action synchronization
+│   ├── style.css          # Workspace styling
+│   ├── tokens.css         # Theme and brand tokens
+│   └── typography.css     # English and Arabic typography
+└── tests/                 # Unit and browser/companion smoke tests
+~~~
+
+---
+
+## Brand and visual identity
+
+Vewport's identity is intentionally minimal, technical, and workspace-focused. Its mark combines overlapping screen silhouettes to represent multiple devices in one place.
+
+| Brand element | Value |
+| --- | --- |
+| Brand name | Vewport |
+| Tagline | Every screen. One workspace. |
+| Charcoal | <code>#0C0B0E</code> |
+| Orange accent | <code>#F55815</code> |
+| White | <code>#FFFFFF</code> |
+| English typography | Inter |
+| Arabic typography | Thmanyah |
+
+<p>
+  <img src="https://img.shields.io/badge/CHARCOAL-0C0B0E?style=flat-square&labelColor=0C0B0E" alt="Charcoal #0C0B0E" />
+  <img src="https://img.shields.io/badge/ORANGE-F55815?style=flat-square&labelColor=F55815" alt="Orange #F55815" />
+  <img src="https://img.shields.io/badge/WHITE-FFFFFF?style=flat-square&labelColor=FFFFFF&color=FFFFFF" alt="White #FFFFFF" />
+</p>
+
+The Arabic interface uses the documented Thmanyah webfont sources; font binaries are not redistributed in this repository.
+
+---
+
+## Current status and known limitations
+
+Vewport is an actively developed **0.6.3 preview**, not a production-certified replacement for a full commercial device-testing lab. The repository includes working web, local-companion, desktop, and audit paths, but some capabilities still need broader verification.
+
+Please keep these limitations in mind:
+
+- **Not physical-device testing:** device profiles are based on Playwright descriptors. The catalog is not a complete, manufacturer-verified database of physical dimensions, and desktop presets are logical viewport sizes rather than hardware specifications.
+- **Not native hardware emulation:** browser viewport, DPR, touch, and user-agent settings do not reproduce every detail of a real phone, tablet, laptop, operating system, or browser.
+- **Iframe restrictions remain:** Web Preview cannot override a target site's CSP or X-Frame-Options policy.
+- **Local access is browser-dependent:** hosted localhost previews may require browser permission. Safari uses the local workspace and WebKit companion path.
+- **The Local Engine is not a public proxy:** it runs on the user's computer and does not route private addresses through Vercel.
+- **Synchronization is best-effort:** navigation and proportional scrolling are supported in selected modes; complete interaction synchronization across all engines is not available.
+- **Local persistence only:** saved workspaces use browser-local storage. User accounts, hosted workspace sync, team collaboration, and payments are not currently included.
+- **Desktop distribution is not signed:** platform packaging is configured, but signing and notarization still need to be set up and verified.
+- **Cloud Browser is an operator-only pilot:** it is disabled unless explicitly configured and security-reviewed. It is not a public browsing service. See [Cloud Browser notes](./docs/CLOUD.md).
+
+For implementation details and outstanding acceptance work, see the [implementation roadmap](./docs/ROADMAP.md).
+
+---
+
+## Security and privacy notes
+
+- Only preview websites you own or are authorized to test.
+- Keep the Local Engine terminal and pairing token private. Do not expose port <code>4178</code> to a public network.
+- The companion binds to loopback, uses an in-memory token, and applies origin and request checks. Restarting it creates a new token.
+- Do not commit API keys, access codes, tokens, or private environment files.
+- The optional AI command sends an audit report to the OpenAI API only when you explicitly use <code>--send</code>. Inspect the report first.
+- The Cloud Browser pilot requires a separate provider and egress-security review before it can be enabled.
+
+---
+
+## Development and contributions
+
+Vewport is evolving. Bug reports, reproducible test cases, and focused pull requests are welcome.
+
+Before submitting a change, run:
+
+~~~bash
+npm test
+npm run build
+~~~
+
+For changes affecting browser previews or the companion, also install the required Playwright browsers and run the relevant browser and companion smoke tests.
+
+When reporting a problem, include:
+
+- The preview engine you used (Web Preview, Local Engine, or Desktop).
+- Your operating system and browser.
+- The target URL type (public, localhost, or private LAN).
+- The device profile and viewport dimensions.
+- Reproduction steps and relevant console or audit output.
+
+Avoid sharing access tokens, credentials, private URLs, or sensitive website data in issues.
+
+---
+
+## License
+
+No license file is currently included in this repository. Until a license is added, do not assume that the source code is available for reuse, redistribution, or commercial modification.
+
+---
+
+<p align="center">
+  <strong>Vewport.</strong><br />
+  Every screen. One workspace.
+</p>
