@@ -6,7 +6,7 @@ Baseline branch: main
 Baseline commit: 312e9d103f57ee4c660c550b37af30d1c3ab317e  
 Execution branch: codex/master-overhaul-2026-11-29  
 Application version: 0.8.0
-Latest verified execution commit: `f9d9a5d39f6cfa34a1904a912703039cbefd792e`
+Latest verified execution commit: `da9fd155b4a4f601da8f3f7efdd4749e26c16e4f`
 
 ## Baseline findings
 
@@ -93,7 +93,7 @@ Latest verified execution commit: `f9d9a5d39f6cfa34a1904a912703039cbefd792e`
 
 ## Verification evidence and limitations
 
-- The Vercel preview for execution commit `f9d9a5d39f6cfa34a1904a912703039cbefd792e` reached **READY** and returned **HTTP 200**.
+- The Vercel preview for execution commit `da9fd155b4a4f601da8f3f7efdd4749e26c16e4f` reached **READY** and returned **HTTP 200**.
 - The Vercel build command runs `npm run verify`. The inspected deployment log reports **39 tests, 39 pass, 0 fail**, then all configured `node --check` commands completed and Vite reported `✓ built` with 21 modules transformed.
 - This confirms the unit-test, syntax-check, and production web-build gates for this commit. It does not run the Playwright browser or Local Engine companion E2E suite.
 - `npm run verify:e2e` runs the Chromium/WebKit/Firefox workspace smoke test and Local Engine companion smoke test. These scripts are syntax-checked but have not yet been executed; they require Playwright browser binaries and a localhost companion process.
