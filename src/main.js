@@ -8,6 +8,7 @@ import {createActionSync} from './sync.js';
 import {installAdvanced} from './advanced.js';
 import {normalizeUrl, dimensions, validSize, fixPrompt, auditExpression} from './core.js';
 import {buildCatalog, normalizeDevice, profileSummary, getProfile} from './device-profiles.js';
+import {createDeviceFrame} from './device-renderers.js';
 import {calculateFitScale, physicalMetrics} from './physical-scale.js';
 import './tokens.css';
 import './style.css';
@@ -143,15 +144,17 @@ function size(slot) {
   const metrics = physicalMetrics(slot.d, slot.rotated, getScale());
   const viewportSize = dimensions(slot.d, slot.rotated);
   const contentOnly = frameMode === 'content';
+  const scale = getScale();
   slot.metrics = metrics;
-  slot.dim.textContent = `${viewportSize.width} × ${viewportSize.height} CSS px · ${slot.d.dpr}× DPR · ${slot.d.physical.outerWidthMm} × ${slot.d.physical.outerHeightMm} mm`;
+  const physicalLabel = metrics.physicalAvailable
+    ? `${slot.d.physical.outerWidthMm} × ${slot.d.physical.outerHeightMm} mm`
+    : 'physical dimensions unavailable · viewport only';
+  slot.dim.textContent = `${viewportSize.width} × ${viewportSize.height} CSS px · ${slot.d.viewport?.dpr || slot.d.dpr || 1}× DPR · ${physicalLabel}`;
   slot.viewport.style.width = `${viewportSize.width}px`;
   slot.viewport.style.height = `${viewportSize.height}px`;
   slot.viewport.style.transform = `scale(${metrics.contentScale})`;
-  const letterboxLeft = contentOnly ? 0 : (metrics.displayWidth - metrics.contentWidth) / 2;
-  const letterboxTop = contentOnly ? 0 : (metrics.displayHeight - metrics.contentHeight) / 2;
-  slot.viewport.style.left = `${letterboxLeft}px`;
-  slot.viewport.style.top = `${letterboxTop}px`;
+  slot.viewport.style.left = `${contentOnly ? 0 : metrics.contentOffsetX}px`;
+  slot.viewport.style.top = `${contentOnly ? 0 : metrics.contentOffsetY}px`;
   slot.displayStage.style.width = `${contentOnly ? metrics.contentWidth : metrics.displayWidth}px`;
   slot.displayStage.style.height = `${contentOnly ? metrics.contentHeight : metrics.displayHeight}px`;
   slot.displayStage.style.left = `${contentOnly ? 0 : metrics.displayLeft}px`;
@@ -162,19 +165,32 @@ function size(slot) {
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);
   slot.shell.style.setProperty('--display-top', `${contentOnly ? 0 : metrics.displayTop}px`);
+  slot.shell.style.setProperty('--screen-height', `${contentOnly ? metrics.contentHeight : metrics.outerHeight}px`);
+  slot.shell.style.setProperty('--base-height', `${contentOnly ? 0 : metrics.baseHeight}px`);
+  slot.shell.style.setProperty('--hinge-height', `${(Number(slot.d.shell?.hingeHeightMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--bezel-top', `${contentOnly ? 0 : metrics.bezel.top * scale}px`);
+  slot.shell.style.setProperty('--bezel-right', `${contentOnly ? 0 : metrics.bezel.right * scale}px`);
+  slot.shell.style.setProperty('--bezel-bottom', `${contentOnly ? 0 : metrics.bezel.bottom * scale}px`);
+  slot.shell.style.setProperty('--bezel-left', `${contentOnly ? 0 : metrics.bezel.left * scale}px`);
+  const cutout = slot.d.shell?.cutout;
+  slot.shell.style.setProperty('--cutout-width', `${(Number(cutout?.widthMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--cutout-height', `${(Number(cutout?.heightMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--cutout-top', `${(contentOnly ? 0 : metrics.displayTop + (Number(cutout?.topMm) || 0) * scale)}px`);
+  slot.shell.style.setProperty('--cutout-radius', `${(Number(cutout?.radiusMm) || 0) * scale}px`);
   slot.card.style.setProperty('--device-shell-width', `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`);
-  slot.shell.dataset.frame = frameMode;
+  slot.shell.dataset.frame = metrics.physicalAvailable ? frameMode : (frameMode === 'content' ? 'content' : 'minimal');
   slot.shell.dataset.color = frameColor;
   slot.shell.dataset.kind = slot.d.category;
   slot.shell.dataset.model = slot.d.shell.frameStyle;
+  slot.shell.dataset.family = slot.d.shell.frameStyle;
   slot.shell.dataset.notch = slot.d.shell.notch;
   slot.shell.dataset.orientation = slot.rotated ? 'landscape' : 'portrait';
   slot.shell.dataset.accuracy = slot.d.metadata.accuracy;
+  slot.shell.dataset.physical = metrics.physicalAvailable ? 'available' : 'unknown';
   slot.shell.classList.toggle('content-only', contentOnly);
-  if (slot.laptopBase) slot.laptopBase.hidden = !['laptop', 'desktop'].includes(slot.d.category) || contentOnly;
+  if (slot.laptopBase) slot.laptopBase.hidden = !metrics.physicalAvailable || !['laptop', 'desktop'].includes(slot.d.category) || contentOnly;
   if (slot.view && desktop && slot.ready) advanced?.applyProfile(slot);
 }
-
 function setZoom(value) { canvasZoom = Math.max(.16, Math.min(1.4, Number(value) || .65)); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); for (const slot of slots.values()) size(slot); persist(); }
 function clearPreview(slot) { cloud?.release(slot); clearTimeout(slot.navTimer); slot.navId = (slot.navId || 0) + 1; slot.ready = false; slot.view?.remove(); slot.view = null; slot.viewport.replaceChildren(); slot.stateLayer?.remove(); slot.stateLayer = null; }
 function cancelPreview(slot) { clearPreview(slot); if (slot.remote) bridge.close(slot); previews.set(slot, 'unavailable', 'Navigation cancelled.', ''); }
@@ -247,9 +263,9 @@ function add(device, rotated = false, position = null) {
   const d = normalizeDevice(device);
   if (!d || !validSize(d.width, d.height)) { status('Invalid device profile'); return false; }
   const id = String(++seq); const card = el('article', 'device'); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
-  const shell = el('div', 'shell'); const detail = el('div', 'shell-detail'); const displayStage = el('div', 'display-stage'); const viewport = el('div', 'viewport'); const laptopBase = el('div', 'laptop-base'); const notice = el('div', 'preview-note');
+  const frame = createDeviceFrame(d); const {shell, detail, displayStage, viewport, laptopBase, notice} = frame;
   const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, view: null, canvasPosition: position};
-  info.append(name, dim, stateLabel); head.append(info, actions); displayStage.append(viewport); shell.append(detail, displayStage, laptopBase); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
+  info.append(name, dim, stateLabel); head.append(info, actions); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
   actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
   card.addEventListener('pointerenter', () => { active = id; }); card.addEventListener('pointerdown', () => { active = id; });
   if (currentUrl) load(slot, currentUrl); else if (!desktop && advanced?.sampleActive) advanced.sample(slot); else viewport.append(el('div', 'placeholder', 'Ready for a URL'));
@@ -325,10 +341,10 @@ function renderCatalog() {
     const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query); const categoryMatch = group === 'All' || (group === 'Popular' && ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S24'].includes(device.id)) || (group === 'Phones' && device.category === 'phone') || (group === 'Tablets' && device.category === 'tablet') || (group === 'Laptops' && device.category === 'laptop') || (group === 'Desktop' && device.category === 'desktop') || (group === 'Favorites' && favorites.has(device.id)) || (group === 'Recently used' && recent.includes(device.id)) || (group === 'Custom' && device.metadata.accuracy === 'approximate' && device.manufacturer === 'Generic'); return matches && categoryMatch;
   });
   list.sort((a, b) => sort === 'size' ? b.physical.outerWidthMm - a.physical.outerWidthMm : sort === 'name' ? a.name.localeCompare(b.name) : recent.indexOf(a.id) - recent.indexOf(b.id));
-  const root = $('#catalog'); root.replaceChildren(); if (!list.length) root.append(el('p', 'note', 'No matching profiles.')); for (const device of list) { const row = el('div', 'catalog-item'); const info = el('div', 'catalog-info'); info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`)); const meta = el('div', 'catalog-meta'); meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', device.metadata.accuracy === 'verified' ? 'verified' : 'approximate', device.metadata.accuracy)); const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => { event.stopPropagation(); favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id); persist(); renderCatalog(); }, null, 'favorite-button'); star.textContent = favorites.has(device.id) ? '★' : '☆'; const addButton = button(`Add ${device.name}`, () => { if (add(device)) status(`${device.name} added`); }, 'plus', 'catalog-add'); row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : device.category === 'desktop' ? 'monitor' : 'monitor'), info, meta, star, addButton); root.append(row); }
+  const root = $('#catalog'); root.replaceChildren(); if (!list.length) root.append(el('p', 'note', 'No matching profiles.')); for (const device of list) { const row = el('div', 'catalog-item'); const info = el('div', 'catalog-info'); const physicalLabel = device.metadata.physicalAccuracy === 'unknown' ? 'physical specs unavailable' : `${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`; info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${physicalLabel}`)); const meta = el('div', 'catalog-meta'); meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', device.metadata.accuracy === 'verified' ? 'verified' : 'approximate', device.metadata.accuracy)); const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => { event.stopPropagation(); favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id); persist(); renderCatalog(); }, null, 'favorite-button'); star.textContent = favorites.has(device.id) ? '★' : '☆'; const addButton = button(`Add ${device.name}`, () => { if (add(device)) status(`${device.name} added`); }, 'plus', 'catalog-add'); row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : device.category === 'desktop' ? 'monitor' : 'monitor'), info, meta, star, addButton); root.append(row); }
 }
 $('#search').addEventListener('input', renderCatalog); $('#category').addEventListener('change', renderCatalog); $('#library-sort').addEventListener('change', renderCatalog); $('#close-dialog').append(button('Close', () => $('#library').close(), 'close')); renderCatalog();
-$('#custom').addEventListener('submit', event => { event.preventDefault(); const width = Number($('#cw').value); const height = Number($('#ch').value); if (!validSize(width, height)) { status('Invalid viewport size'); return; } const outerWidth = Number($('#ow').value) || 72; const outerHeight = Number($('#oh').value) || 148; const custom = normalizeDevice({id: `custom-${Date.now()}`, name: $('#custom-name').value.trim() || 'Custom device', group: $('#frame-style').value === 'desktop' ? 'Desktop' : $('#frame-style').value.includes('ipad') ? 'Tablet' : $('#frame-style').value.includes('laptop') ? 'Laptop' : 'Phone', width, height, dpr: Number($('#cdpr').value) || 1, touch: width < 900, source: 'User-defined custom profile'}); custom.physical.outerWidthMm = outerWidth; custom.physical.outerHeightMm = outerHeight; custom.physical.displayWidthMm = Math.max(20, outerWidth - 8); custom.physical.displayHeightMm = Math.max(20, outerHeight - 8); custom.shell.frameStyle = $('#frame-style').value; custom.metadata.accuracy = 'approximate'; customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40); catalog.push(custom); if (add(custom)) { persist(); renderCatalog(); $('#library').close(); status(`${custom.name} added`); } });
+$('#custom').addEventListener('submit', event => { event.preventDefault(); const width = Number($('#cw').value); const height = Number($('#ch').value); if (!validSize(width, height)) { status('Invalid viewport size'); return; } const outerWidth = Number($('#ow').value) || 72; const outerHeight = Number($('#oh').value) || 148; const custom = normalizeDevice({id: `custom-${Date.now()}`, name: $('#custom-name').value.trim() || 'Custom device', group: $('#frame-style').value === 'desktop' ? 'Desktop' : $('#frame-style').value.includes('ipad') ? 'Tablet' : $('#frame-style').value.includes('laptop') ? 'Laptop' : 'Phone', width, height, dpr: Number($('#cdpr').value) || 1, touch: width < 900, source: 'User-defined custom profile'}); custom.physical.outerWidthMm = outerWidth; custom.physical.outerHeightMm = outerHeight; custom.physical.displayWidthMm = Math.max(20, outerWidth - 8); custom.physical.displayHeightMm = Math.max(20, outerHeight - 8); custom.physical.bezel = {top: 4, right: 4, bottom: 4, left: 4}; custom.physical.cornerRadiusMm = 8; custom.shell.frameStyle = $('#frame-style').value; custom.metadata.accuracy = 'approximate'; custom.metadata.physicalAccuracy = 'user-defined'; custom.metadata.specificationSource = 'User-defined custom profile'; customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40); catalog.push(custom); if (add(custom)) { persist(); renderCatalog(); $('#library').close(); status(`${custom.name} added`); } });
 
 const restored = Array.isArray(saved.slots) ? saved.slots.slice(0, MAX_DEVICES).filter(item => item?.d && validSize(item.d.width || item.d.viewport?.width, item.d.height || item.d.viewport?.height)).map(item => ({...item, d: getProfile(item.d.id, catalog) || normalizeDevice(item.d)})) : [];
 for (const item of restored) { add(item.d, Boolean(item.rotated), item.position); const restoredSlot = [...slots.values()].at(-1); if (restoredSlot && item.groupId) { restoredSlot.groupId = item.groupId; restoredSlot.card.dataset.group = item.groupId; } } if (!slots.size) defaults.forEach(profile => add(profile));
