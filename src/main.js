@@ -417,7 +417,37 @@ if (saved.canvasPan) canvasTools.setPan(saved.canvasPan);
 window.addEventListener('resize', () => { if (scaleMode === 'fit') { recalculateFitScale(); for (const slot of slots.values()) size(slot); } canvasTools?.refresh(); });
 createActionSync({slots, getActive: () => active, getEnabled: () => actionSync, desktop, status});
 let refreshTimer = null; const live = button('Live reload', () => { if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; live.classList.remove('selected'); status('Live reload stopped'); return; } if (!confirm('Reload all previews every 10 seconds? Unsaved page state may be lost.')) return; live.classList.add('selected'); refreshTimer = setInterval(() => { for (const slot of slots.values()) reload(slot); }, 10000); status('Reload every 10s'); }); $('#fit-all').after(live);
-let scrollBusy = false; setInterval(async () => { if (!desktop || !sync || scrollBusy) return; const slot = slots.get(active); if (!slot?.view) return; scrollBusy = true; try { const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)'); if (Number.isFinite(ratio)) await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${Math.max(0, Math.min(1, ratio))})`))); } catch {} finally { scrollBusy = false; } }, 350);
+let scrollBusy = false;
+setInterval(async () => {
+  if (!sync || scrollBusy) return;
+  const slot = slots.get(active);
+  if (!slot) return;
+  scrollBusy = true;
+  try {
+    if (desktop && slot.view) {
+      const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)');
+      if (Number.isFinite(ratio)) {
+        const normalized = Math.max(0, Math.min(1, ratio));
+        await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${normalized})`)));
+      }
+    } else if (bridge?.connected && slot.remoteReady) {
+      const state = await bridge.call('state', slot);
+      if (typeof state.url === 'string' && state.url && state.url !== slot.requested) {
+        const next = normalizeUrl(state.url);
+        slot.requested = next;
+        currentUrl = next;
+        $('#url').value = next;
+        for (const other of slots.values()) if (other !== slot) load(other, next);
+        persist();
+        status('Synchronized navigation from ' + slot.d.name);
+      }
+      if (Number.isFinite(state.scroll)) {
+        const ratio = Math.max(0, Math.min(1, state.scroll));
+        await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.remoteReady).map(other => bridge.call('scroll', other, {ratio})));
+      }
+    }
+  } catch {} finally { scrollBusy = false; }
+}, 350);
 if (localWorkspaceOrigin) { engineMode = 'auto'; enginePicker.value = 'auto'; bridge.autoPair().catch(error => { status(error.message); for (const slot of slots.values()) if (slot.renderState === 'connecting') previews.set(slot, 'connection-error', error.message, 'Local'); }); }
 $('#url').addEventListener('input', () => { try { const url = normalizeUrl($('#url').value); $('#url-form').dataset.valid = 'true'; $('#url').title = choosePreview(url, {connected: bridge.connected, mode: engineMode, secure: location.protocol === 'https:'}); } catch { $('#url-form').dataset.valid = 'false'; $('#url').title = 'Invalid URL'; } });
 initLanguage();
