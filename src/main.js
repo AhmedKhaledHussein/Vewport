@@ -163,6 +163,7 @@ function size(slot) {
   slot.displayStage.style.borderRadius = `${contentOnly ? 0 : metrics.displayRadius}px`;
   slot.shell.style.width = `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`;
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
+  slot.shell.style.borderRadius = `${contentOnly ? 0 : metrics.outerRadius}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);
   slot.shell.style.setProperty('--display-top', `${contentOnly ? 0 : metrics.displayTop}px`);
   slot.shell.style.setProperty('--shell-radius', `${contentOnly ? 0 : metrics.outerRadius}px`);
