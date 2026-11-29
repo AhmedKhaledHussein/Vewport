@@ -55,6 +55,30 @@ try {
   assert.equal(state.url, url + '/');
   await call('close', {});
 
+  const mobileOpen = await (await call('open', {
+    id: 'iphone-emulation',
+    url,
+    width: 393,
+    height: 852,
+    profile: 'iPhone 15',
+    emulation: {
+      deviceScaleFactor: 3,
+      isMobile: true,
+      hasTouch: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+    },
+  })).json();
+  assert.equal(mobileOpen.emulation.deviceScaleFactor, 3);
+  assert.equal(mobileOpen.emulation.isMobile, true);
+  assert.equal(mobileOpen.emulation.hasTouch, true);
+  const mobileState = await (await call('state', {id: 'iphone-emulation'})).json();
+  assert.equal(mobileState.viewport.width, 393);
+  assert.equal(mobileState.viewport.height, 852);
+  assert.equal(mobileState.viewport.devicePixelRatio, 3);
+  assert.ok(mobileState.viewport.maxTouchPoints > 0);
+  assert.match(mobileState.viewport.userAgent, /iPhone/);
+  await call('close', {id: 'iphone-emulation'});
+
   for (const engine of ['webkit', 'firefox']) {
     const id = engine + '-device';
     await call('open', {id, url, width: 390, height: 844, engine});
