@@ -1,9 +1,191 @@
-export function installCanvas({$,el,button,slots,status,size,persist,validSize,load,getUrl,dimensions,getZoom,resizeRemote}){
-const main=$('#canvas'),devices=$('#devices');let free=false,pan=false,drag=null;
-const controls=el('div','canvas-controls');const toggle=button('Free canvas',()=>setFree(!free));const panBtn=button('Pan canvas',()=>{pan=!pan;main.classList.toggle('pan-mode',pan);panBtn.classList.toggle('selected',pan)});controls.append(toggle,panBtn,button('Reset canvas',()=>{for(const s of slots.values()){delete s.canvasPosition;s.card.style.left='';s.card.style.top=''}if(free)setFree(true);main.scrollTo(0,0)}));$('.subbar .cluster').prepend(controls);
-function place(s,index){if(!s.canvasPosition||!Number.isFinite(s.canvasPosition.x)||!Number.isFinite(s.canvasPosition.y))s.canvasPosition={x:24+index*330,y:26};s.card.style.left=s.canvasPosition.x+'px';s.card.style.top=s.canvasPosition.y+'px';s.card.style.position='absolute'}
-function setFree(value){free=value;devices.classList.toggle('free-canvas',free);toggle.textContent=free?'Row layout':'Free canvas';let i=0;for(const s of slots.values()){if(free)place(s,i++);else{Object.assign(s.card.style,{position:'',left:'',top:''})}}}
-function attach(s){const grip=el('button','canvas-grip','⠿');grip.type='button';grip.title='Drag device';grip.setAttribute('aria-label','Drag device');s.card.querySelector('.device-head').prepend(grip);grip.addEventListener('pointerdown',e=>{if(!free||e.button!==0)return;e.preventDefault();grip.setPointerCapture(e.pointerId);const pos=s.canvasPosition||{x:0,y:0};drag={s,startX:e.clientX,startY:e.clientY,x:pos.x,y:pos.y,pointer:e.pointerId}});grip.addEventListener('pointermove',e=>{if(!drag||drag.s!==s||e.pointerId!==drag.pointer)return;s.canvasPosition={x:Math.round(Math.max(0,Math.min(7000,drag.x+e.clientX-drag.startX))/8)*8,y:Math.round(Math.max(0,Math.min(4000,drag.y+e.clientY-drag.startY))/8)*8};place(s,0)});grip.addEventListener('pointerup',()=>{drag=null;persist()});grip.addEventListener('pointercancel',()=>{drag=null});const row=s.card.querySelector('.device-head .cluster');row.prepend(button('Resize device',()=>resize(s),null,'compact-text'));if(free)place(s,slots.size-1);s.shell.dataset.kind=s.d.group==='Desktop'?'desktop':s.d.group==='Tablet'?'tablet':'phone';s.shell.dataset.model=/iPhone/i.test(s.d.name)?'iphone':/Galaxy|Pixel/i.test(s.d.name)?'android':'generic';}
-const dialog=el('dialog','settings-dialog');dialog.innerHTML='<div class="dialog-head"><h2>Device dimensions</h2></div><form id="resize-form" class="resize-form"><label>Width<input id="resize-w" type="number" min="200" max="7680" required></label><label>Height<input id="resize-h" type="number" min="200" max="4320" required></label><button class="btn primary" type="submit">Apply</button></form><div id="resize-cancel"></div>';document.body.append(dialog);$('#resize-cancel').append(button('Cancel',()=>dialog.close()));let target;function resize(s){target=s;const d=dimensions(s.d,s.rotated);$('#resize-w').value=d.width;$('#resize-h').value=d.height;dialog.showModal()}$('#resize-form').onsubmit=e=>{e.preventDefault();const w=Number($('#resize-w').value),h=Number($('#resize-h').value);if(!validSize(w,h)){status('Invalid viewport size');return}if(!target||!slots.has(target.id)){dialog.close();return}target.d={...target.d,width:w,height:h,source:'Custom viewport override'};target.rotated=false;size(target);if(target.remote&&target.remoteReady)resizeRemote(target,{width:w,height:h}).catch(e=>status(e.message));persist();dialog.close()};
-let moving=null;main.addEventListener('pointerdown',e=>{if(!pan||e.target.closest('.device,.btn'))return;main.setPointerCapture(e.pointerId);moving={x:e.clientX,y:e.clientY,left:main.scrollLeft,top:main.scrollTop}});main.addEventListener('pointermove',e=>{if(moving)main.scrollTo(moving.left+moving.x-e.clientX,moving.top+moving.y-e.clientY)});for(const type of ['pointerup','pointercancel'])main.addEventListener(type,()=>moving=null);return {attach,setFree,get free(){return free}}
+import {arrangeDevices, alignPositions, distributePositions, snapPosition} from './physical-scale.js';
+
+export function installCanvas({$, slots, status, size, persist, getZoom, getScale, setScale}) {
+  const devices = $('#devices');
+  const canvas = $('#canvas');
+  const selected = new Set();
+  let free = false;
+  let pan = {x: 0, y: 0};
+  let drag = null;
+  let panDrag = null;
+  let snap = true;
+  let grid = 16;
+
+  const selection = () => [...selected].map(id => slots.get(id)).filter(Boolean);
+  const emitSelection = () => {
+    for (const item of slots.values()) item.card.classList.toggle('selected', selected.has(item.id));
+    const label = $('#selection-count');
+    if (label) label.textContent = selected.size ? `${selected.size} selected` : 'No selection';
+  };
+  const clearSelection = () => { selected.clear(); emitSelection(); };
+  const select = (slot, additive = false) => {
+    if (!additive) selected.clear();
+    if (selected.has(slot.id) && additive) selected.delete(slot.id); else selected.add(slot.id);
+    emitSelection();
+  };
+  const place = slot => {
+    if (!slot.canvasPosition) slot.canvasPosition = {x: 40, y: 40};
+    slot.card.style.left = `${Math.max(0, slot.canvasPosition.x)}px`;
+    slot.card.style.top = `${Math.max(0, slot.canvasPosition.y)}px`;
+    slot.card.style.position = 'absolute';
+  };
+  const applyPan = () => { devices.style.transform = `translate(${pan.x}px, ${pan.y}px)`; };
+  const setFree = value => {
+    free = Boolean(value);
+    devices.classList.toggle('free-canvas', free);
+    canvas.classList.toggle('canvas-pan-enabled', free);
+    const toggle = $('#free-canvas-toggle');
+    if (toggle) {
+      toggle.textContent = free ? 'Row layout' : 'Free canvas';
+      toggle.setAttribute('aria-pressed', String(free));
+    }
+    if (free) {
+      let i = 0;
+      for (const slot of slots.values()) {
+        if (!slot.canvasPosition) slot.canvasPosition = {x: 40 + (i % 4) * 320, y: 44 + Math.floor(i / 4) * 360};
+        place(slot);
+        i += 1;
+      }
+      applyPan();
+    } else {
+      devices.style.transform = '';
+      for (const slot of slots.values()) Object.assign(slot.card.style, {position: '', left: '', top: ''});
+    }
+    persist();
+  };
+  const toggleSnap = () => {
+    snap = !snap;
+    $('#snap-toggle')?.classList.toggle('selected', snap);
+    status(snap ? 'Snap to grid enabled' : 'Snap to grid disabled');
+  };
+  const arrange = (order = 'category') => {
+    const list = [...slots.values()];
+    if (!list.length) return;
+    setFree(true);
+    const maxWidth = Math.max(760, canvas.clientWidth - 80);
+    const positions = arrangeDevices(list.map(slot => ({id: slot.id, profile: slot.d, rotated: slot.rotated})), {scale: getScale(), maxWidth, order});
+    const byId = new Map(positions.map(item => [item.id, item]));
+    list.forEach(slot => { const next = byId.get(slot.id); if (next) { slot.canvasPosition = {x: next.x, y: next.y}; place(slot); size(slot); } });
+    persist();
+    status(`Arranged ${list.length} devices`);
+  };
+  const fitAll = () => {
+    if (!slots.size) return;
+    setScale?.({mode: 'fit', bounds: {width: Math.max(360, canvas.clientWidth - 48), height: Math.max(240, canvas.clientHeight - 72)}});
+    arrange();
+    status('Fit all devices');
+  };
+  const align = axis => {
+    const items = selection();
+    if (items.length < 2) { status('Select at least two devices'); return; }
+    const next = alignPositions(items.map(slot => ({id: slot.id, x: slot.canvasPosition?.x || 0, y: slot.canvasPosition?.y || 0})), axis);
+    const byId = new Map(next.map(item => [item.id, item]));
+    items.forEach(slot => { slot.canvasPosition = {...slot.canvasPosition, ...byId.get(slot.id)}; place(slot); });
+    persist();
+  };
+  const distribute = axis => {
+    const items = selection();
+    if (items.length < 3) { status('Select at least three devices'); return; }
+    const next = distributePositions(items.map(slot => ({id: slot.id, x: slot.canvasPosition?.x || 0, y: slot.canvasPosition?.y || 0, width: slot.card.offsetWidth, height: slot.card.offsetHeight})), axis);
+    const byId = new Map(next.map(item => [item.id, item]));
+    items.forEach(slot => { slot.canvasPosition = {...slot.canvasPosition, ...byId.get(slot.id)}; place(slot); });
+    persist();
+  };
+  const reset = () => { pan = {x: 0, y: 0}; applyPan(); if (free) arrange(); status('Canvas reset'); };
+
+  function attach(slot) {
+    const header = slot.card.querySelector('.device-head');
+    header.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || event.target.closest('button')) return;
+      select(slot, event.shiftKey || event.metaKey || event.ctrlKey);
+      if (!free) return;
+      event.preventDefault();
+      header.setPointerCapture(event.pointerId);
+      const members = selected.has(slot.id) ? selection() : [slot];
+      const base = slot.canvasPosition || {x: 0, y: 0};
+      drag = {slot, members, pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: base.x, y: base.y, positions: members.map(item => ({item, position: {...(item.canvasPosition || {x: 0, y: 0})}}))};
+    });
+    header.addEventListener('pointermove', event => {
+      if (!drag || drag.slot !== slot || drag.pointerId !== event.pointerId) return;
+      const factor = Math.max(.1, getZoom());
+      let next = {x: drag.x + (event.clientX - drag.startX) / factor, y: drag.y + (event.clientY - drag.startY) / factor};
+      if (snap) next = snapPosition(next, {grid, targets: [...slots.values()].filter(item => item !== slot).flatMap(item => item.canvasPosition ? [item.canvasPosition] : [])});
+      const dx = next.x - drag.x; const dy = next.y - drag.y;
+      drag.positions.forEach(({item, position}) => { item.canvasPosition = {x: position.x + dx, y: position.y + dy}; place(item); });
+    });
+    header.addEventListener('pointerup', event => { if (drag?.slot === slot && drag.pointerId === event.pointerId) { drag = null; persist(); } });
+    slot.card.addEventListener('click', event => {
+      if (event.target.closest('button, input, select, iframe, webview, .viewport, .remote-screen')) return;
+      select(slot, event.shiftKey || event.metaKey || event.ctrlKey);
+    });
+    if (free) place(slot); else Object.assign(slot.card.style, {position: '', left: '', top: ''});
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!free || event.target !== canvas || event.button !== 0) return;
+    canvas.setPointerCapture(event.pointerId);
+    panDrag = {pointerId: event.pointerId, startX: event.clientX, startY: event.clientY, x: pan.x, y: pan.y};
+    canvas.classList.add('is-panning');
+  });
+  canvas.addEventListener('pointermove', event => {
+    if (!panDrag || panDrag.pointerId !== event.pointerId) return;
+    pan = {x: panDrag.x + event.clientX - panDrag.startX, y: panDrag.y + event.clientY - panDrag.startY};
+    applyPan();
+  });
+  canvas.addEventListener('pointerup', event => { if (panDrag?.pointerId === event.pointerId) { panDrag = null; canvas.classList.remove('is-panning'); persist(); } });
+  canvas.addEventListener('wheel', event => {
+    if (!event.ctrlKey && !event.metaKey) return;
+    event.preventDefault();
+    const next = Math.max(.16, Math.min(1.4, getZoom() * (event.deltaY > 0 ? .92 : 1.08)));
+    const rect = canvas.getBoundingClientRect();
+    const cursor = {x: event.clientX - rect.left, y: event.clientY - rect.top};
+    const ratio = next / getZoom();
+    pan = {x: cursor.x - (cursor.x - pan.x) * ratio, y: cursor.y - (cursor.y - pan.y) * ratio};
+    setScale?.({mode: 'manual', zoom: next});
+    applyPan();
+  }, {passive: false});
+
+  const api = {
+    get free() { return free; },
+    get selected() { return selection(); },
+    attach,
+    setFree,
+    fitAll,
+    arrange,
+    align,
+    distribute,
+    groupSelected() {
+      const items = selection();
+      if (items.length < 2) { status('Select at least two devices'); return; }
+      const groupId = `group-${Date.now()}`;
+      items.forEach(item => { item.groupId = groupId; item.card.dataset.group = groupId; });
+      persist();
+      status(`Grouped ${items.length} devices`);
+    },
+    ungroupSelected() {
+      selection().forEach(item => { delete item.groupId; delete item.card.dataset.group; });
+      persist();
+      status('Ungrouped selected devices');
+    },
+    reset,
+    clearSelection,
+    toggleSnap,
+    setGrid(value) { grid = Math.max(4, Number(value) || 16); },
+    getPan: () => ({...pan}),
+    setPan(value) { pan = {...pan, ...value}; applyPan(); persist(); },
+  };
+  $('#free-canvas-toggle')?.addEventListener('click', () => setFree(!free));
+  $('#fit-all')?.addEventListener('click', fitAll);
+  $('#arrange')?.addEventListener('click', () => arrange());
+  $('#align-horizontal')?.addEventListener('click', () => align('horizontal'));
+  $('#align-vertical')?.addEventListener('click', () => align('vertical'));
+  $('#distribute-horizontal')?.addEventListener('click', () => distribute('horizontal'));
+  $('#distribute-vertical')?.addEventListener('click', () => distribute('vertical'));
+  $('#group-selected')?.addEventListener('click', () => api.groupSelected());
+  $('#ungroup-selected')?.addEventListener('click', () => api.ungroupSelected());
+  $('#snap-toggle')?.addEventListener('click', toggleSnap);
+  $('#reset-canvas')?.addEventListener('click', reset);
+  $('#clear-selection')?.addEventListener('click', clearSelection);
+  emitSelection();
+  return api;
 }

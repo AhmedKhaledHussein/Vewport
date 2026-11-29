@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/preview-0.6.3-F55815?style=flat-square" alt="Preview 0.6.3" />
+  <img src="https://img.shields.io/badge/preview-0.7.0-F55815?style=flat-square" alt="Preview 0.7.0" />
   <img src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat-square&logo=javascript&logoColor=111111" alt="JavaScript ES2022" />
   <img src="https://img.shields.io/badge/Vite-7.x-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 7" />
   <img src="https://img.shields.io/badge/Playwright-1.51%2B-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright" />
@@ -59,7 +59,7 @@ Vewport is designed to make responsive review more focused: keep the page, devic
 
 | Capability | What it does |
 | --- | --- |
-| **Multi-device workspace** | Preview a page in up to six device slots at the same time. |
+| **Multi-device workspace** | Preview a page in up to twelve device slots at the same time. |
 | **Device profiles** | Use Playwright device descriptors with viewport, DPR, touch, and user-agent metadata. |
 | **Custom viewports** | Create custom width and height presets for project-specific breakpoints. |
 | **Device controls** | Rotate, reload, duplicate, remove, zoom, and reorder previews. |
@@ -107,7 +107,7 @@ The companion:
 - Binds to <code>127.0.0.1:4178</code> only.
 - Uses a random pairing token held in memory.
 - Expires the launch token after 12 hours.
-- Supports up to six active device contexts.
+- Supports up to twelve active device contexts when the host has enough browser resources.
 - Enforces a maximum preview viewport of 3840 × 2160.
 - Does not act as a public proxy or route localhost traffic through Vercel.
 
@@ -306,7 +306,7 @@ The Arabic interface uses the documented Thmanyah webfont sources; font binaries
 
 ## Current status and known limitations
 
-Vewport is an actively developed **0.6.3 preview**, not a production-certified replacement for a full commercial device-testing lab. The repository includes working web, local-companion, desktop, and audit paths, but some capabilities still need broader verification.
+Vewport is an actively developed **0.7.0 preview**, not a production-certified replacement for a full commercial device-testing lab. The repository includes working web, local-companion, desktop, and audit paths, but some capabilities still need broader verification.
 
 Please keep these limitations in mind:
 
