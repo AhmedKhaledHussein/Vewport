@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-  <a href="https://vewport.vercel.app"><strong>Open Vewport</strong></a>
+  <a href="https://vewport-git-codex-master-overhaul-2026-11-29-oka7med.vercel.app"><strong>Open Vewport Preview</strong></a>
   &nbsp;·&nbsp;
   <a href="./docs/ROADMAP.md">Roadmap</a>
   &nbsp;·&nbsp;
@@ -22,7 +22,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/preview-0.7.0-F55815?style=flat-square" alt="Preview 0.7.0" />
+  <img src="https://img.shields.io/badge/preview-0.8.0-F55815?style=flat-square" alt="Preview 0.8.0" />
   <img src="https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?style=flat-square&logo=javascript&logoColor=111111" alt="JavaScript ES2022" />
   <img src="https://img.shields.io/badge/Vite-7.x-646CFF?style=flat-square&logo=vite&logoColor=white" alt="Vite 7" />
   <img src="https://img.shields.io/badge/Playwright-1.51%2B-2EAD33?style=flat-square&logo=playwright&logoColor=white" alt="Playwright" />
@@ -60,11 +60,11 @@ Vewport is designed to make responsive review more focused: keep the page, devic
 | Capability | What it does |
 | --- | --- |
 | **Multi-device workspace** | Preview a page in up to twelve device slots at the same time. |
-| **Device profiles** | Use Playwright device descriptors with viewport, DPR, touch, and user-agent metadata. |
+| **Device profiles** | Combine Playwright browser descriptors with selected manufacturer-sourced chassis measurements, derived display geometry, DPR, touch, and user-agent metadata. |
 | **Custom viewports** | Create custom width and height presets for project-specific breakpoints. |
 | **Device controls** | Rotate, reload, duplicate, remove, zoom, and reorder previews. |
-| **Canvas workspace** | Switch between row layout and a free canvas, drag devices, pan, and fit the workspace. |
-| **Frame appearance** | Choose Realistic, Minimal, or Content Only frames, with selectable frame colors. These are visual presentation modes, not manufacturer-certified hardware models. |
+| **Canvas workspace** | Switch between row and free-canvas layouts; drag single devices or groups, pan and zoom around the pointer, snap to a grid, align, distribute, avoid collisions, and fit all or selected devices. |
+| **Frame appearance** | Model-family shells for supported phones, tablets, and laptops, with display bezels, cutouts, buttons, cameras, speakers, hinges, keyboard decks, and selectable frame colors. Visual details remain a rendering approximation, not a physical-device certification. |
 | **Multiple preview engines** | Use browser-based Web Preview, the local Playwright companion, or the Electron desktop app. |
 | **Responsive diagnostics** | Review possible overflow, clipping, small interactive targets, overlapping controls, missing image alt text, and page errors. |
 | **Accessibility checks** | The Playwright audit includes axe-core accessibility violation reporting. |
@@ -282,7 +282,7 @@ Vewport/
 
 ## Brand and visual identity
 
-Vewport's identity is intentionally minimal, technical, and workspace-focused. Its mark combines overlapping screen silhouettes to represent multiple devices in one place.
+Vewport's identity is intentionally minimal, technical, and workspace-focused. Its official mark combines overlapping screen silhouettes to represent multiple devices in one place. The charcoal canvas keeps attention on the page being tested; the orange accent signals selection, focus, and important actions. English uses Inter, while the Arabic interface uses the documented Thmanyah webfont sources.
 
 | Brand element | Value |
 | --- | --- |
@@ -306,11 +306,11 @@ The Arabic interface uses the documented Thmanyah webfont sources; font binaries
 
 ## Current status and known limitations
 
-Vewport is an actively developed **0.7.0 preview**, not a production-certified replacement for a full commercial device-testing lab. The repository includes working web, local-companion, desktop, and audit paths, but some capabilities still need broader verification.
+Vewport is an actively developed **0.8.0 preview**, not a production-certified replacement for a full commercial device-testing lab. The repository includes working web, local-companion, desktop, and audit paths, but some capabilities still need broader verification.
 
 Please keep these limitations in mind:
 
-- **Not physical-device testing:** device profiles are based on Playwright descriptors. The catalog is not a complete, manufacturer-verified database of physical dimensions, and desktop presets are logical viewport sizes rather than hardware specifications.
+- **Not physical-device testing:** selected curated models include manufacturer-sourced chassis dimensions. Where a manufacturer publishes only display diagonal and native resolution, panel width/height are mathematically derived and labelled as such. Browser viewport/DPR values remain emulation presets, not proof of a specific OS/browser build. Generic desktop and laptop presets are viewport-only, not hardware measurements.
 - **Not native hardware emulation:** browser viewport, DPR, touch, and user-agent settings do not reproduce every detail of a real phone, tablet, laptop, operating system, or browser.
 - **Iframe restrictions remain:** Web Preview cannot override a target site's CSP or X-Frame-Options policy.
 - **Local access is browser-dependent:** hosted localhost previews may require browser permission. Safari uses the local workspace and WebKit companion path.
@@ -320,7 +320,7 @@ Please keep these limitations in mind:
 - **Desktop distribution is not signed:** platform packaging is configured, but signing and notarization still need to be set up and verified.
 - **Cloud Browser is an operator-only pilot:** it is disabled unless explicitly configured and security-reviewed. It is not a public browsing service. See [Cloud Browser notes](./docs/CLOUD.md).
 
-For implementation details and outstanding acceptance work, see the [implementation roadmap](./docs/ROADMAP.md).
+**Current branch verification:** the Vercel preview for the execution branch is building successfully and responds with HTTP 200. This confirms the hosted web build only. GitHub Actions hosted-runner assignment is still blocked before job steps begin; unit, Playwright, Local Engine, Electron, and cross-platform release checks must not be considered passed until they are actually run. See the [execution status](./docs/EXECUTION-STATUS.md), [implementation roadmap](./docs/ROADMAP.md), and [device specification notes](./docs/DEVICE-SPECIFICATIONS.md).
 
 ---
 
