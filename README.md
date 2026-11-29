@@ -140,7 +140,7 @@ cd Vewport
 ### 2. Install dependencies and browsers
 
 ~~~bash
-npm install
+npm ci
 npx playwright install
 ~~~
 
@@ -199,8 +199,8 @@ Configured targets are macOS DMG/ZIP, Windows NSIS, and Linux AppImage. Packages
 | <code>npm run desktop</code> | Build and launch the Electron desktop app. |
 | <code>npm run dist</code> | Package the desktop app for the current build platform. |
 | <code>npm test</code> | Run Node.js unit tests. |
-| <code>npm run test:browser</code> | Run the Playwright browser smoke test. |
-| <code>npm run test:companion</code> | Run the Local Engine and WebKit companion smoke test. |
+| <code>npm run test:browser</code> | Run controlled Playwright smoke tests on Chromium, Firefox, and WebKit. |
+| <code>npm run test:companion</code> | Exercise the Local Engine on Chromium, Firefox, and WebKit, including the WebKit workspace. |
 | <code>npm run audit -- URL "iPhone 13" "Pixel 7"</code> | Audit a URL using named Playwright device profiles. |
 | <code>npm run audit:compare -- reports/baseline reports/current</code> | Compare screenshots from two audit runs and export pixel diffs. |
 | <code>npm run ai -- reports/&lt;run&gt;/audit.json</code> | Generate a coding-assistant repair prompt from an audit report. |

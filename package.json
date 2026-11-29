@@ -20,18 +20,20 @@
     "test:browser": "node scripts/smoke.mjs",
     "audit:compare": "node scripts/compare.mjs",
     "companion": "npm run build && node scripts/companion.mjs",
-    "test:companion": "node scripts/companion-smoke.mjs"
+    "test:companion": "node scripts/companion-smoke.mjs",
+    "test:syntax": "node scripts/check-syntax.mjs",
+    "test:security": "npm audit --audit-level=high"
   },
   "dependencies": {
     "playwright": "^1.51.1"
   },
   "devDependencies": {
-    "vite": "^7.0.0",
-    "electron": "^39.0.0",
+    "@axe-core/playwright": "^4.10.0",
+    "electron": "^42.11.18",
     "electron-builder": "^26.0.0",
     "pixelmatch": "^7.1.0",
     "pngjs": "^7.0.0",
-    "@axe-core/playwright": "^4.10.0"
+    "vite": "^7.0.0"
   },
   "build": {
     "appId": "com.vewport.desktop",

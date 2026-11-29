@@ -1,11 +1,17 @@
 name: CI
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,16 +19,21 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - run: node --check desktop/main.cjs
-      - run: node --check scripts/companion.mjs
-      - run: node --check src/bridge.js
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:browser
-      - run: npm run test:companion
+          cache: npm
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: mkdir -p reports
+      - run: npm run test:syntax 2>&1 | tee reports/syntax.log
+      - run: npm test 2>&1 | tee reports/unit.log
+      - run: npm run test:security 2>&1 | tee reports/security.log
+      - run: npm run build 2>&1 | tee reports/build.log
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run test:browser 2>&1 | tee reports/browser.log
+      - run: npm run test:companion 2>&1 | tee reports/companion.log
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: web-build
-          path: dist
+          name: verification-evidence
+          path: |
+            reports/
+            dist/
+          if-no-files-found: warn
