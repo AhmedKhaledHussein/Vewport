@@ -77,7 +77,7 @@ const defaults = ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3'].map(id =>
 const app = $('#app');
 app.innerHTML = `
   <header class="top">
-    <a class="brand" href="./"><img src="./brand/mark.svg" alt=""><span><strong>Vewport</strong><em>.</em></span></a>
+    <a class="brand" href="./"><img id="brand-logo" src="./brand/mark-dark.png" alt="Vewport"><span><strong>Vewport</strong><em>.</em></span></a>
     <span class="tagline">Every screen. One workspace.</span>
     <div class="workspace-chip"><span class="status-dot"></span><span>Responsive workspace</span></div>
     <div class="top-right"><span id="mode" class="mode"></span><div id="theme"></div></div>
@@ -102,7 +102,7 @@ app.innerHTML = `
     <div class="toolbar-group toolbar-group-end"><select id="scale-mode" aria-label="Scale mode"><option value="physical">Physical proportion</option><option value="fit">Fit canvas</option><option value="manual">Manual scale</option></select><input id="scale-range" type="range" min="20" max="110" step="1" aria-label="Manual scale"><select id="frame-mode" aria-label="Frame style"><option value="realistic">Realistic</option><option value="minimal">Minimal</option><option value="content">Content only</option><option value="outline">Outline</option></select><select id="frame-color" aria-label="Frame color"><option value="graphite">Graphite</option><option value="silver">Silver</option><option value="black">Black</option><option value="white">White</option></select></div>
   </section>
   <main id="canvas" aria-label="Device workspace">
-    <div id="empty" class="empty"><img src="./brand/mark.svg" alt=""><p class="eyebrow">Vewport / Workspace</p><h1>Build for every screen<span>.</span></h1><p>Enter a URL, add device profiles, and compare the same browser viewport across one spatial canvas.</p><small id="hint"></small></div>
+    <div id="empty" class="empty"><img id="empty-logo" src="./brand/mark-dark.png" alt="Vewport"><p class="eyebrow">Vewport / Workspace</p><h1>Build for every screen<span>.</span></h1><p>Enter a URL, add device profiles, and compare the same browser viewport across one spatial canvas.</p><small id="hint"></small></div>
     <div id="devices"></div>
   </main>
   <aside id="notifications" class="notification-rail" aria-label="Notifications" hidden></aside>
@@ -144,6 +144,10 @@ function size(slot) {
   slot.viewport.style.width = `${viewportSize.width}px`;
   slot.viewport.style.height = `${viewportSize.height}px`;
   slot.viewport.style.transform = `scale(${metrics.contentScale})`;
+  const letterboxLeft = contentOnly ? 0 : Math.max(0, (metrics.displayWidth - metrics.contentWidth) / 2);
+  const letterboxTop = contentOnly ? 0 : Math.max(0, (metrics.displayHeight - metrics.contentHeight) / 2);
+  slot.viewport.style.left = `${letterboxLeft}px`;
+  slot.viewport.style.top = `${letterboxTop}px`;
   slot.displayStage.style.width = `${contentOnly ? metrics.contentWidth : metrics.displayWidth}px`;
   slot.displayStage.style.height = `${contentOnly ? metrics.contentHeight : metrics.displayHeight}px`;
   slot.displayStage.style.left = `${contentOnly ? 0 : metrics.displayLeft}px`;
@@ -250,7 +254,12 @@ function add(device, rotated = false, position = null) {
   return true;
 }
 
-$('#theme').append(button('Toggle theme', () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; persist(); }, 'sun'));
+function updateBrandLogos() {
+  const source = document.documentElement.dataset.theme === 'light' ? './brand/mark-light.png' : './brand/mark-dark.png';
+  for (const logo of document.querySelectorAll('#brand-logo, #empty-logo')) logo.src = source;
+}
+updateBrandLogos();
+$('#theme').append(button('Toggle theme', () => { document.documentElement.dataset.theme = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; updateBrandLogos(); persist(); }, 'sun'));
 $('#nav').append(button('Back', () => historyStep(-1), 'back'), button('Forward', () => historyStep(1), 'forward'), button('Reload all', () => { for (const slot of slots.values()) reload(slot); }, 'reload'));
 const syncButton = button('Sync off', () => { if (!desktop && !bridge?.connected) { status('Navigation and scroll sync require Local Engine.'); return; } sync = !sync; syncButton.textContent = sync ? 'Sync on' : 'Sync off'; syncButton.classList.toggle('selected', sync); syncButton.setAttribute('aria-pressed', String(sync)); }, null);
 $('#tools').append(syncButton, button('Audit', audit, 'scan', 'with-text'), button('Tools', () => { $('#tools-drawer').hidden = false; }, 'tool', 'with-text'), button('Add device', () => { $('#library').showModal(); $('#search').focus(); }, 'plus', 'primary with-text'));

@@ -100,7 +100,7 @@ button { color: inherit; }
 .device-head .btn { min-width: 25px; min-height: 25px; padding: 4px; border-color: transparent; background: transparent; }
 .device-head .btn:hover { background: var(--panel); border-color: var(--line); color: var(--accent); }
 .shell { position: relative; flex: none; overflow: visible; isolation: isolate; background: var(--panel); border-radius: 22px; box-shadow: 0 20px 32px #0005; }
-.display-stage { position: absolute; top: 0; left: 0; overflow: hidden; background: #fff; z-index: 1; }
+.display-stage { position: absolute; top: 0; left: 0; overflow: hidden; background: var(--screen-fill, #0c0b0e); z-index: 1; }
 .viewport { position: absolute; top: 0; left: 0; transform-origin: top left; overflow: hidden; background: #fff; }
 .preview, .remote-screen { display: block; width: 100%; height: 100%; border: 0; background: #fff; }
 .remote-screen { position: relative; overflow: hidden; outline: none; cursor: default; }
