@@ -11,7 +11,7 @@ Node.js 22.12+ and npm are recommended.
     npm install
     npm run dev
 
-Open the local Vite URL. Enter a public website or localhost URL, select devices, rotate, zoom, and save the workspace automatically. Web mode uses iframes and cannot guarantee that a target allows embedding or mixed-content access.
+Open the local Vite URL. Enter a public website or localhost URL, select devices, rotate, zoom, and save the workspace automatically. Web mode uses iframes. Localhost and private-network URLs are attempted directly in the browser; Chrome may ask once for Loopback network / Local network access. A target can still refuse iframe embedding.
 
 ### Desktop
 
@@ -76,7 +76,7 @@ Switch English / العربية in the top bar. Thmanyah uses the original portf
 Local Engine synchronization now includes best-effort active-device navigation and proportional scrolling. Live reload is an explicit 10-second polling/reload control, not framework HMR. Electron click/input synchronization remains opt-in. Local Engine interaction synchronization is limited to navigation and scrolling. Localization covers common controls; technical messages and site content can remain in English.
 
 ## 0.5.0 preview recovery
-Auto mode recommends the paired local browser and, when disconnected, shows an explicit unverified preview card for public sites rather than asserting embedding success. Select Try Web Preview or Web Preview mode to attempt embedding. An iframe load only yields an unverified status strip, never a ready status. Private/HTTP targets on HTTPS use Local Engine. The companion exposes authenticated health metadata and a 12-hour launch token, with bounded frame retry and heartbeat. The same token is in memory only; restart to renew. Realistic, minimal and content-only frames and frame colors are visual only. No public proxy or security-header rewriting.
+Auto mode recommends the paired local browser and, when disconnected, shows an explicit unverified preview card for public sites rather than asserting embedding success. Select Try Web Preview or Web Preview mode to attempt embedding. An iframe load only yields an unverified status strip, never a ready status. Private/localhost targets on HTTPS are attempted directly in a browser iframe with the relevant Chrome Local Network Access permissions; public HTTP targets still require the Local Engine. The companion exposes authenticated health metadata and a 12-hour launch token, with bounded frame retry and heartbeat. The same token is in memory only; restart to renew. Realistic, minimal and content-only frames and frame colors are visual only. No public proxy or security-header rewriting.
 
 For the local companion, use the Local Engine dialog and Open local workspace if hosted HTTPS cannot connect. Run diagnostics checks authenticated health and opens an actual Chromium about:blank page (does not prove target URL navigation). Fit all considers width and height. Remote resize retains the context. Test reports should distinguish standalone unit checks, real browser tests and build deployment.
 
@@ -86,3 +86,8 @@ Auto mode now attempts an actual iframe for public URLs when no local engine is 
 
 ## 0.6.1 typography and cloud availability
 English interface typography uses the approved Vewport identity font, Inter. Arabic remains Thmanyah. The Cloud Browser option is capability-gated: it is only added to the engine selector and per-device actions when the server's /api/cloud endpoint confirms the provider is configured. Old saved cloud selections safely fall back to Auto while unavailable. An unavailable cloud pilot no longer opens a dead-end modal.
+
+
+## 0.6.2 direct localhost previews
+
+Auto and Web Preview now attempt `localhost`, `127.0.0.1`, `::1`, `.localhost`, `.local`, and private LAN IP targets directly in the browser iframe. No companion install, terminal command, pairing token, or Local Engine dialog is required for the first attempt. Local-target iframes alone receive the `loopback-network; local-network` Permissions Policy delegation; public website iframes do not receive those permissions. On Chrome 145+, the browser may show a one-time Loopback network permission prompt for localhost or Local network for private LAN addresses. Allow Vewport when prompted. If a target blocks iframe embedding or the browser permission is denied, use the optional Local Engine or open the target in a new tab. The hosted Vewport app does not proxy localhost through Vercel.
