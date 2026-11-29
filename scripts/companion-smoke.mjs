@@ -5,7 +5,7 @@ import {firefox, webkit} from 'playwright';
 
 const fixture = http.createServer((_request, response) => {
   response.writeHead(200, {'Content-Type': 'text/html', 'X-Frame-Options': 'DENY', 'Content-Security-Policy': "frame-ancestors 'none'"});
-  response.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="fixture-action" type="button">Test</button><div style="width:900px">Overflow test</div><script>document.getElementById("fixture-action").addEventListener("click",event=>{event.currentTarget.textContent="Clicked"})</script>');
+  response.end('<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><button id="fixture-action" type="button">Test</button><div style="width:900px">Overflow test</div><script>console.info("vewport console fixture");setTimeout(()=>{throw new Error("fixture page error")},20);document.getElementById("fixture-action").addEventListener("click",event=>{event.currentTarget.textContent="Clicked"})</script>');
 });
 await new Promise(resolve => fixture.listen(0, '127.0.0.1', resolve));
 const url = 'http://127.0.0.1:' + fixture.address().port;
@@ -38,6 +38,10 @@ try {
   }
 
   await call('open', {url, width: 390, height: 844});
+  await new Promise(resolve => setTimeout(resolve, 120));
+  const consoleEntries = await (await call('console', {})).json();
+  assert.ok(consoleEntries.some(item => item.message.includes('vewport console fixture') && item.level === 'info'));
+  assert.ok(consoleEntries.some(item => item.message.includes('fixture page error') && item.level === 'error'));
   const frame = await call('frame', {});
   assert.equal(frame.headers.get('content-type'), 'image/jpeg');
   assert.ok((await frame.arrayBuffer()).byteLength > 100);
@@ -107,7 +111,7 @@ try {
   } finally {
     await safariUi?.close();
   }
-  console.log('Local Engine smoke passed: authenticated pairing, Chromium/WebKit/Firefox sessions, screenshots, audit, inspector, CSS, and Safari WebKit workspace.');
+  console.log('Local Engine smoke passed: authenticated pairing, Chromium/WebKit/Firefox sessions, screenshots, console/page errors, audit, inspector, CSS, and Safari WebKit workspace.');
 } finally {
   child.kill();
   fixture.close();
