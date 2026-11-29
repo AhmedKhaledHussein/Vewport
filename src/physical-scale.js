@@ -10,6 +10,10 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
   const viewport = device.viewport || device;
   const outer = oriented({width: physical.outerWidthMm || 72, height: physical.outerHeightMm || 148}, rotated);
   const display = oriented({width: physical.displayWidthMm || outer.width - 4, height: physical.displayHeightMm || outer.height - 4}, rotated);
+  const sourceBezel = physical.bezel || {};
+  const bezel = rotated
+    ? {top: sourceBezel.left || 0, right: sourceBezel.top || 0, bottom: sourceBezel.right || 0, left: sourceBezel.bottom || 0}
+    : {top: sourceBezel.top || 0, right: sourceBezel.right || 0, bottom: sourceBezel.bottom || 0, left: sourceBezel.left || 0};
   const viewportSize = oriented({width: viewport.width, height: viewport.height}, rotated);
   const outerWidth = outer.width * pixelsPerMm;
   const outerHeight = outer.height * pixelsPerMm;
@@ -24,6 +28,9 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
     outerHeight,
     displayWidth,
     displayHeight,
+    bezel,
+    displayLeft: bezel.left * pixelsPerMm,
+    displayTop: bezel.top * pixelsPerMm,
     contentScale,
     contentWidth: viewportSize.width * contentScale,
     contentHeight: viewportSize.height * contentScale,

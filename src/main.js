@@ -145,9 +145,14 @@ function size(slot) {
   slot.viewport.style.transform = `scale(${metrics.contentScale})`;
   slot.displayStage.style.width = `${contentOnly ? metrics.contentWidth : metrics.displayWidth}px`;
   slot.displayStage.style.height = `${contentOnly ? metrics.contentHeight : metrics.displayHeight}px`;
+  slot.displayStage.style.left = `${contentOnly ? 0 : metrics.displayLeft}px`;
+  slot.displayStage.style.top = `${contentOnly ? 0 : metrics.displayTop}px`;
+  slot.displayStage.style.transform = 'none';
   slot.shell.style.width = `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`;
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);
+  slot.shell.style.setProperty('--display-top', `${contentOnly ? 0 : metrics.displayTop}px`);
+  slot.card.style.setProperty('--device-shell-width', `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`);
   slot.shell.dataset.frame = frameMode;
   slot.shell.dataset.color = frameColor;
   slot.shell.dataset.kind = slot.d.category;
@@ -223,9 +228,12 @@ function add(device, rotated = false, position = null) {
   if (!d || !validSize(d.width, d.height)) { status('Invalid device profile'); return false; }
   const id = String(++seq); const card = el('article', 'device'); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
   const shell = el('div', 'shell'); const detail = el('div', 'shell-detail'); const displayStage = el('div', 'display-stage'); const viewport = el('div', 'viewport'); const laptopBase = el('div', 'laptop-base'); const notice = el('div', 'preview-note');
-  const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, view: null, canvasPosition: position};
+  const moveStateOutsideShell = () => { const panel = shell.querySelector(':scope > .device-state'); if (panel) card.append(panel); };
+  const stateObserver = new MutationObserver(moveStateOutsideShell);
+  stateObserver.observe(shell, {childList: true});
+  const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, stateObserver, view: null, canvasPosition: position};
   info.append(name, dim, stateLabel); head.append(info, actions); displayStage.append(viewport); shell.append(detail, displayStage, laptopBase); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
-  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
+  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.stateObserver.disconnect(); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
   card.addEventListener('pointerenter', () => { active = id; }); card.addEventListener('pointerdown', () => { active = id; });
   if (currentUrl) load(slot, currentUrl); else if (!desktop && advanced?.sampleActive) advanced.sample(slot); else viewport.append(el('div', 'placeholder', 'Ready for a URL'));
   size(slot); canvasTools?.attach(slot); updateCount();
