@@ -244,7 +244,14 @@ export function normalizeDevice(raw) {
     return check.valid ? structuredClone(raw) : null;
   }
   const known = byId.get(raw.id) || byId.get(raw.name);
-  if (known) return structuredClone(known);
+  if (known) {
+    const result = structuredClone(known);
+    if (typeof raw.userAgent === 'string' && raw.userAgent.length <= 1024) {
+      result.userAgent = raw.userAgent;
+      result.viewport.userAgent = raw.userAgent;
+    }
+    return result;
+  }
   const category = /tablet/i.test(String(raw.group || raw.category || '')) ? 'tablet'
     : /desktop/i.test(String(raw.group || raw.category || '')) ? 'desktop'
       : /laptop|notebook/i.test(String(raw.name || raw.group || '')) ? 'laptop' : 'phone';
@@ -277,7 +284,17 @@ export function normalizeDevice(raw) {
 
 export function buildCatalog(generated = []) {
   const seen = new Set();
-  return [...curated, ...generated.map(normalizeDevice).filter(Boolean)].filter(item => {
+  const generatedById = new Map();
+  for (const raw of generated) {
+    if (raw?.id) generatedById.set(String(raw.id), raw);
+    if (raw?.name) generatedById.set(String(raw.name), raw);
+  }
+  const enrichedCurated = curated.map(profile => {
+    const raw = generatedById.get(profile.id) || generatedById.get(profile.name);
+    if (typeof raw?.userAgent !== 'string' || raw.userAgent.length > 1024) return structuredClone(profile);
+    return {...profile, userAgent: raw.userAgent, viewport: {...profile.viewport, userAgent: raw.userAgent}};
+  });
+  return [...enrichedCurated, ...generated.map(normalizeDevice).filter(Boolean)].filter(item => {
     if (seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
