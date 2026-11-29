@@ -11,6 +11,29 @@ function rotateInsets(insets = {}, rotated = false) {
   return rotated ? {top: source.left, right: source.top, bottom: source.right, left: source.bottom} : source;
 }
 
+export function fitPanelToShell(outerWidthMm, outerHeightMm, viewportWidth, viewportHeight, bezelMm = 4) {
+  if (![outerWidthMm, outerHeightMm, viewportWidth, viewportHeight, bezelMm].every(value => Number.isFinite(Number(value)))) return null;
+  const outerWidth = Number(outerWidthMm);
+  const outerHeight = Number(outerHeightMm);
+  const width = Number(viewportWidth);
+  const height = Number(viewportHeight);
+  const bezel = Math.max(0, Number(bezelMm));
+  if (![outerWidth, outerHeight, width, height].every(positive) || outerWidth <= bezel * 2 || outerHeight <= bezel * 2) return null;
+  const availableWidth = outerWidth - bezel * 2;
+  const availableHeight = outerHeight - bezel * 2;
+  const ratio = width / height;
+  const panelWidth = Math.min(availableWidth, availableHeight * ratio);
+  const panelHeight = panelWidth / ratio;
+  const horizontalBezel = (outerWidth - panelWidth) / 2;
+  const verticalBezel = (outerHeight - panelHeight) / 2;
+  return {
+    width: panelWidth,
+    height: panelHeight,
+    bezel: {top: verticalBezel, right: horizontalBezel, bottom: verticalBezel, left: horizontalBezel},
+    viewportAspectRatio: ratio,
+  };
+}
+
 export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
   if (!device) throw new TypeError('A device profile is required');
   const factor = positive(pixelsPerMm) ? Number(pixelsPerMm) : 1;
