@@ -107,6 +107,9 @@ try {
     }, {timeout: 30000});
     assert.equal(await page.locator('.device iframe.preview').count(), 0);
     assert.equal(await page.locator('.device').first().getAttribute('data-state'), 'ready');
+    await page.getByRole('button', {name: 'Console', exact: true}).click();
+    await page.getByText('vewport console fixture', {exact: false}).waitFor({timeout: 10000});
+    await page.getByText('fixture page error', {exact: false}).waitFor({timeout: 10000});
     assert.deepEqual(pageErrors, []);
   } finally {
     await safariUi?.close();
