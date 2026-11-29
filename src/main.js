@@ -34,6 +34,7 @@ const icon = name => {
     warning: 'M12 3 2.5 20h19L12 3zm0 6v5m0 3h.01',
     check: 'm5 12 4 4L19 6',
     error: 'M12 8v5m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    terminal: 'M4 5h16v14H4zM8 9l3 3-3 3m5 0h3',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
