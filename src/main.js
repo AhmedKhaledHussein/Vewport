@@ -5,10 +5,12 @@ import {installCanvas} from './canvas.js';
 import {installPanels} from './panels.js';
 import {createBridge} from './bridge.js';
 import {createActionSync} from './sync.js';
+import {clampScrollRatio} from './sync-policy.js';
 import {installAdvanced} from './advanced.js';
 import {normalizeUrl, dimensions, validSize, fixPrompt, auditExpression} from './core.js';
 import {buildCatalog, normalizeDevice, profileSummary, getProfile} from './device-profiles.js';
-import {calculateFitScale, physicalMetrics} from './physical-scale.js';
+import {createDeviceFrame} from './device-renderers.js';
+import {calculateFitScale, physicalMetrics, fitPanelToShell} from './physical-scale.js';
 import './tokens.css';
 import './style.css';
 import './typography.css';
@@ -33,6 +35,7 @@ const icon = name => {
     warning: 'M12 3 2.5 20h19L12 3zm0 6v5m0 3h.01',
     check: 'm5 12 4 4L19 6',
     error: 'M12 8v5m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    terminal: 'M4 5h16v14H4zM8 9l3 3-3 3m5 0h3',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -44,6 +47,7 @@ const storageKey = 'vewport.workspace.v2';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey) || localStorage.getItem('vewport.workspace.v1') || '{}') || {}; } catch { saved = {}; }
 let customProfiles = Array.isArray(saved.customProfiles) ? saved.customProfiles.map(normalizeDevice).filter(Boolean) : [];
+let editingCustomId = null;
 const catalog = buildCatalog([...generatedCatalog, ...customProfiles]);
 let currentUrl = '';
 try {
@@ -56,7 +60,7 @@ if (localWorkspaceOrigin && new URL(location.href).searchParams.has('url')) hist
 let canvasZoom = Number(saved.canvasZoom || saved.zoom) || 0.65;
 let scaleMode = ['physical', 'fit', 'manual'].includes(saved.scaleMode) ? saved.scaleMode : 'physical';
 let manualScale = Number(saved.manualScale) || 0.65;
-let fitScale = Number(saved.fitScale) || 1.4;
+let fitScale = Number(saved.fitScale) || 1;
 let sync = false;
 let active = null;
 let report = [];
@@ -101,19 +105,19 @@ app.innerHTML = `
     <div class="status-item"><span>Zoom</span><strong id="zoom-label">65%</strong></div>
   </section>
   <section class="canvas-toolbar">
-    <div class="toolbar-group"><span class="eyebrow">Canvas</span><button class="btn" id="arrange" type="button">Arrange</button><button class="btn" id="fit-all" type="button">Fit all</button><button class="btn" id="reset-canvas" type="button">Reset</button></div>
+    <div class="toolbar-group"><span class="eyebrow">Canvas</span><button class="btn" id="arrange" type="button">Arrange</button><button class="btn" id="fit-all" type="button">Fit all</button><button class="btn" id="fit-selected" type="button">Fit selected</button><button class="btn" id="reset-canvas" type="button">Reset</button></div>
     <div class="toolbar-group"><button class="btn" id="free-canvas-toggle" type="button" aria-label="Free canvas" aria-pressed="false">Free canvas</button><button class="btn" id="snap-toggle" type="button" aria-pressed="true">Snap</button><button class="btn" id="group-selected" type="button">Group</button><button class="btn" id="ungroup-selected" type="button">Ungroup</button><button class="btn" id="align-horizontal" type="button">Align H</button><button class="btn" id="align-vertical" type="button">Align V</button><button class="btn" id="distribute-horizontal" type="button">Distribute H</button><button class="btn" id="distribute-vertical" type="button">Distribute V</button></div>
-    <div class="toolbar-group toolbar-group-end"><select id="scale-mode" aria-label="Scale mode"><option value="physical">Physical proportion</option><option value="fit">Fit canvas</option><option value="manual">Manual scale</option></select><input id="scale-range" type="range" min="20" max="110" step="1" aria-label="Manual scale"><select id="frame-mode" aria-label="Frame style"><option value="realistic">Realistic</option><option value="minimal">Minimal</option><option value="content">Content only</option><option value="outline">Outline</option></select><select id="frame-color" aria-label="Frame color"><option value="graphite">Graphite</option><option value="silver">Silver</option><option value="black">Black</option><option value="white">White</option></select></div>
+    <div class="toolbar-group"><button class="btn" id="zoom-out" type="button" aria-label="Zoom out">−</button><button class="btn" id="zoom-in" type="button" aria-label="Zoom in">+</button><button class="btn" id="reset-zoom" type="button">100%</button><button class="btn" id="clear-selection" type="button">Clear selection</button></div><div class="toolbar-group toolbar-group-end"><select id="scale-mode" aria-label="Scale mode"><option value="physical">Physical proportion</option><option value="fit">Fit canvas</option><option value="manual">Manual scale</option></select><input id="scale-range" type="range" min="12" max="250" step="1" aria-label="Manual scale"><select id="frame-mode" aria-label="Frame style"><option value="realistic">Realistic</option><option value="minimal">Minimal</option><option value="content">Content only</option><option value="outline">Outline</option></select><select id="frame-color" aria-label="Frame color"><option value="graphite">Graphite</option><option value="silver">Silver</option><option value="black">Black</option><option value="white">White</option></select></div>
   </section>
-  <main id="canvas" aria-label="Device workspace">
+  <main id="canvas" aria-label="Device workspace" tabindex="0">
     <div id="empty" class="empty"><img id="empty-logo" src="./brand/mark-dark.png" alt="Vewport"><p class="eyebrow">Vewport / Workspace</p><h1>Build for every screen<span>.</span></h1><p>Enter a URL, add device profiles, and compare the same browser viewport across one spatial canvas.</p><small id="hint"></small></div>
     <div id="devices"></div>
   </main>
   <aside id="notifications" class="notification-rail" aria-label="Notifications" hidden></aside>
   <aside id="tools-drawer" class="tools-drawer" hidden><div class="drawer-head"><div><span class="eyebrow">Workspace tools</span><strong>Tools</strong></div><button id="close-tools" class="btn icon-only" type="button" aria-label="Close">×</button></div><div class="tool-grid"><button type="button" data-tool="library">Device library</button><button type="button" data-tool="frames">Frame settings</button><button type="button" data-tool="layout">Layout</button><button type="button" data-tool="sync">Synchronization</button><button type="button" data-tool="audit">Responsive audit</button><button type="button" data-tool="capture">Screenshot</button></div></aside>
   <aside id="drawer" hidden><div class="drawer-head"><strong id="drawer-title">Diagnostics</strong><div id="drawer-actions" class="cluster"></div></div><pre id="output"></pre></aside>
-  <footer><span id="footer-status">Vewport · every screen. one workspace.</span><span>v0.7.0</span></footer>
-  <dialog id="library"><div class="dialog-head"><div><span class="eyebrow">Device library</span><h2>Add device</h2><p>Model-aware profiles keep physical shell dimensions separate from browser viewport data.</p></div><div id="close-dialog"></div></div><div class="filters"><input id="search" placeholder="Search device profiles" aria-label="Search devices"><select id="category" aria-label="Device category"></select><select id="library-sort" aria-label="Sort devices"><option value="popular">Popular</option><option value="name">Name</option><option value="size">Physical size</option></select></div><div id="catalog"></div><form id="custom" class="custom-form"><div class="form-heading"><strong>Custom device</strong><span>Persisted locally</span></div><div class="custom-grid"><input id="custom-name" placeholder="Custom device" aria-label="Custom device name" maxlength="60"><input id="cw" type="number" placeholder="Viewport width" aria-label="Width" min="200" max="7680" required><input id="ch" type="number" placeholder="Viewport height" aria-label="Height" min="200" max="4320" required><input id="cdpr" type="number" placeholder="DPR" aria-label="DPR" min="0.5" max="8" step="0.125" value="1"><input id="ow" type="number" placeholder="Outer width mm" aria-label="Outer width" min="20" max="1000" value="72"><input id="oh" type="number" placeholder="Outer height mm" aria-label="Outer height" min="20" max="1000" value="148"><select id="frame-style" aria-label="Frame type"><option value="iphone">iPhone</option><option value="android">Android</option><option value="ipad">iPad</option><option value="macbook">MacBook</option><option value="windows-laptop">Windows laptop</option><option value="desktop">Desktop</option></select></div><button class="btn primary" type="submit">Add custom</button></form></dialog>`;
+  <footer><span id="footer-status">Vewport · every screen. one workspace.</span><span>v0.8.0</span></footer>
+  <dialog id="library"><div class="dialog-head"><div><span class="eyebrow">Device library</span><h2>Add device</h2><p>Model-aware profiles keep physical shell dimensions separate from browser viewport data.</p></div><div id="close-dialog"></div></div><div class="filters"><input id="search" placeholder="Search device profiles" aria-label="Search devices"><select id="category" aria-label="Device category"></select><select id="library-sort" aria-label="Sort devices"><option value="popular">Popular</option><option value="name">Name</option><option value="size">Physical size</option></select></div><div id="catalog"></div><form id="custom" class="custom-form"><div class="form-heading"><strong id="custom-heading">Custom device</strong><span id="custom-hint">Persisted locally</span></div><div class="custom-grid"><input id="custom-name" placeholder="Custom device" aria-label="Custom device name" maxlength="60"><input id="cw" type="number" placeholder="Viewport width" aria-label="Width" min="200" max="7680" required><input id="ch" type="number" placeholder="Viewport height" aria-label="Height" min="200" max="4320" required><input id="cdpr" type="number" placeholder="DPR" aria-label="DPR" min="0.5" max="8" step="0.125" value="1"><input id="ow" type="number" placeholder="Outer width mm" aria-label="Outer width" min="20" max="1000" value="72"><input id="oh" type="number" placeholder="Outer height mm" aria-label="Outer height" min="20" max="1000" value="148"><select id="frame-style" aria-label="Frame type"><option value="iphone">iPhone</option><option value="android">Android</option><option value="ipad">iPad</option><option value="macbook">MacBook</option><option value="windows-laptop">Windows laptop</option><option value="desktop">Desktop</option></select></div><div class="custom-actions"><button class="btn primary" id="custom-submit" type="submit">Add custom</button><button class="btn" id="custom-cancel" type="button" hidden>Cancel edit</button></div></form></dialog>`;
 
 const status = message => { $('#status').textContent = message; $('#footer-status').textContent = message; };
 $('#mode').textContent = desktop ? 'Desktop engine' : 'Web preview';
@@ -123,7 +127,7 @@ $('#url').value = currentUrl;
 document.documentElement.dataset.theme = saved.theme === 'light' ? 'light' : 'dark';
 
 const BASE_PHYSICAL_SCALE = 3.2;
-const getScale = () => scaleMode === 'fit' ? fitScale : (scaleMode === 'manual' ? BASE_PHYSICAL_SCALE * manualScale : BASE_PHYSICAL_SCALE) * canvasZoom;
+const getScale = () => BASE_PHYSICAL_SCALE * (scaleMode === 'fit' ? fitScale : scaleMode === 'manual' ? manualScale : 1);
 function updateScaleLabel() { $('#scale-label').textContent = scaleMode === 'physical' ? 'Physical' : scaleMode === 'fit' ? 'Fit canvas' : 'Manual'; $('#zoom-label').textContent = `${Math.round(canvasZoom * 100)}%`; }
 function persist() {
   try {
@@ -143,15 +147,17 @@ function size(slot) {
   const metrics = physicalMetrics(slot.d, slot.rotated, getScale());
   const viewportSize = dimensions(slot.d, slot.rotated);
   const contentOnly = frameMode === 'content';
+  const scale = getScale();
   slot.metrics = metrics;
-  slot.dim.textContent = `${viewportSize.width} × ${viewportSize.height} CSS px · ${slot.d.dpr}× DPR · ${slot.d.physical.outerWidthMm} × ${slot.d.physical.outerHeightMm} mm`;
+  const physicalLabel = metrics.physicalAvailable
+    ? `${slot.d.physical.outerWidthMm} × ${slot.d.physical.outerHeightMm} mm`
+    : 'physical dimensions unavailable · viewport only';
+  slot.dim.textContent = `${viewportSize.width} × ${viewportSize.height} CSS px · ${slot.d.viewport?.dpr || slot.d.dpr || 1}× DPR · ${physicalLabel}`;
   slot.viewport.style.width = `${viewportSize.width}px`;
   slot.viewport.style.height = `${viewportSize.height}px`;
   slot.viewport.style.transform = `scale(${metrics.contentScale})`;
-  const letterboxLeft = contentOnly ? 0 : (metrics.displayWidth - metrics.contentWidth) / 2;
-  const letterboxTop = contentOnly ? 0 : (metrics.displayHeight - metrics.contentHeight) / 2;
-  slot.viewport.style.left = `${letterboxLeft}px`;
-  slot.viewport.style.top = `${letterboxTop}px`;
+  slot.viewport.style.left = `${contentOnly ? 0 : metrics.contentOffsetX}px`;
+  slot.viewport.style.top = `${contentOnly ? 0 : metrics.contentOffsetY}px`;
   slot.displayStage.style.width = `${contentOnly ? metrics.contentWidth : metrics.displayWidth}px`;
   slot.displayStage.style.height = `${contentOnly ? metrics.contentHeight : metrics.displayHeight}px`;
   slot.displayStage.style.left = `${contentOnly ? 0 : metrics.displayLeft}px`;
@@ -160,22 +166,42 @@ function size(slot) {
   slot.displayStage.style.borderRadius = `${contentOnly ? 0 : metrics.displayRadius}px`;
   slot.shell.style.width = `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`;
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
+  slot.shell.style.borderRadius = `${contentOnly ? 0 : metrics.outerRadius}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);
   slot.shell.style.setProperty('--display-top', `${contentOnly ? 0 : metrics.displayTop}px`);
+  slot.shell.style.setProperty('--shell-radius', `${contentOnly ? 0 : metrics.outerRadius}px`);
+  slot.shell.style.setProperty('--screen-height', `${contentOnly ? metrics.contentHeight : metrics.outerHeight}px`);
+  slot.shell.style.setProperty('--base-height', `${contentOnly ? 0 : metrics.baseHeight}px`);
+  slot.shell.style.setProperty('--hinge-height', `${(Number(slot.d.shell?.hingeHeightMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--bezel-top', `${contentOnly ? 0 : metrics.bezel.top * scale}px`);
+  slot.shell.style.setProperty('--bezel-right', `${contentOnly ? 0 : metrics.bezel.right * scale}px`);
+  slot.shell.style.setProperty('--bezel-bottom', `${contentOnly ? 0 : metrics.bezel.bottom * scale}px`);
+  slot.shell.style.setProperty('--bezel-left', `${contentOnly ? 0 : metrics.bezel.left * scale}px`);
+  const cutout = slot.d.shell?.cutout;
+  slot.shell.style.setProperty('--cutout-width', `${(Number(cutout?.widthMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--cutout-height', `${(Number(cutout?.heightMm) || 0) * scale}px`);
+  slot.shell.style.setProperty('--cutout-top', `${(contentOnly ? 0 : metrics.displayTop + (Number(cutout?.topMm) || 0) * scale)}px`);
+  slot.shell.style.setProperty('--cutout-radius', `${(Number(cutout?.radiusMm) || 0) * scale}px`);
   slot.card.style.setProperty('--device-shell-width', `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`);
-  slot.shell.dataset.frame = frameMode;
+  slot.shell.dataset.frame = metrics.physicalAvailable ? frameMode : (frameMode === 'content' ? 'content' : 'minimal');
   slot.shell.dataset.color = frameColor;
   slot.shell.dataset.kind = slot.d.category;
   slot.shell.dataset.model = slot.d.shell.frameStyle;
+  slot.shell.dataset.family = slot.d.shell.frameStyle;
   slot.shell.dataset.notch = slot.d.shell.notch;
   slot.shell.dataset.orientation = slot.rotated ? 'landscape' : 'portrait';
   slot.shell.dataset.accuracy = slot.d.metadata.accuracy;
+  slot.shell.dataset.physical = metrics.physicalAvailable ? 'available' : 'unknown';
   slot.shell.classList.toggle('content-only', contentOnly);
-  if (slot.laptopBase) slot.laptopBase.hidden = !['laptop', 'desktop'].includes(slot.d.category) || contentOnly;
+  if (slot.laptopBase) slot.laptopBase.hidden = !metrics.physicalAvailable || !['laptop', 'desktop'].includes(slot.d.category) || contentOnly;
   if (slot.view && desktop && slot.ready) advanced?.applyProfile(slot);
 }
-
-function setZoom(value) { canvasZoom = Math.max(.16, Math.min(1.4, Number(value) || .65)); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); for (const slot of slots.values()) size(slot); persist(); }
+function setZoom(value) { canvasZoom = Math.max(.12, Math.min(2.5, Number(value) || 1)); if (scaleMode !== 'manual') $('#scale-range').value = String(Math.round(canvasZoom * 100)); updateScaleLabel(); canvasTools?.setZoom(); persist(); }
+function recalculateFitScale() {
+  const width = Math.max(160, ($('#canvas')?.clientWidth || 960) - 60) / canvasZoom;
+  const height = Math.max(160, ($('#canvas')?.clientHeight || 640) - 96) / canvasZoom;
+  fitScale = calculateFitScale([...slots.values()].map(slot => ({id: slot.id, profile: slot.d, rotated: slot.rotated})), {width, height, min: .2, max: 4, scale: BASE_PHYSICAL_SCALE});
+}
 function clearPreview(slot) { cloud?.release(slot); clearTimeout(slot.navTimer); slot.navId = (slot.navId || 0) + 1; slot.ready = false; slot.view?.remove(); slot.view = null; slot.viewport.replaceChildren(); slot.stateLayer?.remove(); slot.stateLayer = null; }
 function cancelPreview(slot) { clearPreview(slot); if (slot.remote) bridge.close(slot); previews.set(slot, 'unavailable', 'Navigation cancelled.', ''); }
 function openBrowserUrl(url) {
@@ -215,7 +241,7 @@ function load(slot, url, forceWeb = false) {
     view.addEventListener('did-start-loading', () => { if (current()) { slot.ready = false; previews.set(slot, 'loading', '', 'Desktop'); } });
     view.addEventListener('render-process-gone', () => { if (current()) previews.set(slot, 'crashed', '', 'Desktop'); });
     view.addEventListener('did-navigate', event => { if (current() && sync && active === slot.id && event.url !== slot.requested) { try { const next = normalizeUrl(event.url); slot.requested = next; currentUrl = next; $('#url').value = next; for (const other of slots.values()) if (other !== slot) load(other, next); persist(); } catch {} } });
-    view.addEventListener('console-message', event => { if (!current()) return; consoleEntries.push({device: slot.d.name, level: event.level, message: String(event.message).slice(0, 1000)}); if (consoleEntries.length > 300) consoleEntries.shift(); });
+    view.addEventListener('console-message', event => { if (!current()) return; consoleEntries.push({deviceId: slot.id, device: slot.d.name, level: ['verbose', 'info', 'warning', 'error'][Number(event.level)] || 'log', message: String(event.message).slice(0, 1000), time: new Date().toISOString()}); if (consoleEntries.length > 300) consoleEntries.shift(); });
     view.addEventListener('dom-ready', () => { if (!current()) return; clearTimeout(slot.navTimer); slot.ready = true; previews.set(slot, 'ready', '', 'Desktop'); advanced?.applyProfile(slot); });
   } else {
     view.title = `${slot.d.name} preview`; view.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin'); const permissions = iframePermissionsFor(url); if (permissions) view.setAttribute('allow', permissions); view.referrerPolicy = 'no-referrer';
@@ -246,14 +272,16 @@ function add(device, rotated = false, position = null) {
   if (slots.size >= MAX_DEVICES) { status(`Maximum ${MAX_DEVICES} devices. Remove one first.`); return false; }
   const d = normalizeDevice(device);
   if (!d || !validSize(d.width, d.height)) { status('Invalid device profile'); return false; }
-  const id = String(++seq); const card = el('article', 'device'); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
-  const shell = el('div', 'shell'); const detail = el('div', 'shell-detail'); const displayStage = el('div', 'display-stage'); const viewport = el('div', 'viewport'); const laptopBase = el('div', 'laptop-base'); const notice = el('div', 'preview-note');
+  const id = String(++seq); const card = el('article', 'device'); card.tabIndex = 0; card.setAttribute('aria-label', `${d.name} device preview`); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
+  const frame = createDeviceFrame(d); const {shell, detail, displayStage, viewport, laptopBase, notice} = frame;
   const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, view: null, canvasPosition: position};
-  info.append(name, dim, stateLabel); head.append(info, actions); displayStage.append(viewport); shell.append(detail, displayStage, laptopBase); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
-  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
+  info.append(name, dim, stateLabel); head.append(info, actions); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
+  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; if (scaleMode === 'fit') recalculateFitScale(); size(slot); canvasTools?.refresh(); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); if (scaleMode === 'fit') recalculateFitScale(); canvasTools?.refresh(); updateCount(); }, 'close'));
   card.addEventListener('pointerenter', () => { active = id; }); card.addEventListener('pointerdown', () => { active = id; });
   if (currentUrl) load(slot, currentUrl); else if (!desktop && advanced?.sampleActive) advanced.sample(slot); else viewport.append(el('div', 'placeholder', 'Ready for a URL'));
-  size(slot); canvasTools?.attach(slot); updateCount();
+  if (scaleMode === 'fit') recalculateFitScale();
+  for (const item of slots.values()) size(item);
+  canvasTools?.attach(slot); canvasTools?.refresh(); updateCount();
   if (!recent.includes(d.id)) { recent.unshift(d.id); recent.splice(24); }
   return true;
 }
@@ -271,8 +299,8 @@ $('#close-tools').addEventListener('click', () => { $('#tools-drawer').hidden = 
 for (const item of document.querySelectorAll('[data-tool]')) item.addEventListener('click', () => { const tool = item.dataset.tool; if (tool === 'library') $('#library').showModal(); else if (tool === 'audit') audit(); else if (tool === 'capture') { const slot = canvasTools?.selected[0] || slots.values().next().value; if (slot) capture(slot); } else if (tool === 'frames') $('#frame-mode').focus(); else status(`${item.textContent} ready`); });
 
 $('#scale-mode').value = scaleMode; $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); $('#frame-mode').value = frameMode; $('#frame-color').value = frameColor; updateScaleLabel();
-$('#scale-mode').addEventListener('change', event => { scaleMode = event.target.value; if (scaleMode === 'fit') fitScale = calculateFitScale([...slots.values()].map(slot => ({profile: slot.d, rotated: slot.rotated})), {width: $('#canvas').clientWidth - 60, height: $('#canvas').clientHeight - 96, min: .35, max: 4}); for (const slot of slots.values()) size(slot); updateScaleLabel(); persist(); });
-$('#scale-range').addEventListener('input', event => { const value = Number(event.target.value) / 100; if (scaleMode === 'manual') manualScale = value; else canvasZoom = value; for (const slot of slots.values()) size(slot); updateScaleLabel(); persist(); });
+$('#scale-mode').addEventListener('change', event => { scaleMode = event.target.value; if (scaleMode === 'fit') recalculateFitScale(); for (const slot of slots.values()) size(slot); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); canvasTools?.refresh(); persist(); });
+$('#scale-range').addEventListener('input', event => { const value = Number(event.target.value) / 100; if (scaleMode === 'manual') { manualScale = value; for (const slot of slots.values()) size(slot); canvasTools?.refresh(); persist(); } else setZoom(value); });
 $('#frame-mode').addEventListener('change', event => { frameMode = event.target.value; for (const slot of slots.values()) size(slot); persist(); });
 $('#frame-color').addEventListener('change', event => { frameColor = event.target.value; for (const slot of slots.values()) size(slot); persist(); });
 $('#url-form').addEventListener('submit', event => { event.preventDefault(); navigateAll($('#url').value); });
@@ -310,8 +338,8 @@ pairForm.addEventListener('submit', async event => { event.preventDefault(); con
 if (!desktop) { $('.top-right').prepend(button('Local Engine', () => pairDialog.showModal(), null, 'engine-button')); $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; }
 
 cloud = createCloud({el, button, status, slots, previews, dimensions});
-canvasTools = installCanvas({$, slots, status, size, persist, getZoom: () => canvasZoom, getScale, setScale: options => { if (options.mode === 'fit') { fitScale = calculateFitScale([...slots.values()].map(slot => ({profile: slot.d, rotated: slot.rotated})), {...options.bounds, min: .35, max: 4}); scaleMode = 'fit'; $('#scale-mode').value = 'fit'; for (const slot of slots.values()) size(slot); updateScaleLabel(); } if (options.mode === 'manual' && options.zoom) { scaleMode = 'manual'; manualScale = options.zoom / Math.max(.1, canvasZoom); $('#scale-mode').value = 'manual'; setZoom(options.zoom); } persist(); } });
-installPanels({$, el, button, slots, status, output, download, desktop, bridge, getActive: () => active, getReport: () => report, audit, dimensions});
+canvasTools = installCanvas({$, slots, status, size, persist, getZoom: () => canvasZoom, getScale, setScale: options => { if (options.mode === 'canvas-zoom' && options.zoom) setZoom(options.zoom); persist(); } });
+installPanels({$, el, button, slots, status, output, download, desktop, bridge, getActive: () => active, getReport: () => report, getConsoleEntries: () => consoleEntries, audit, dimensions});
 advanced = installAdvanced({desktop, $, el, button, slots, status, output, download, add, size, persist, dimensions, getReport: () => report, getUrl: () => currentUrl, getActive: () => active, load, navigateAll, resetWorkspace, enableActionSync: value => { actionSync = Boolean(value); }, getActionSync: () => actionSync});
 
 const enginePicker = $('#engine-picker');
@@ -320,23 +348,215 @@ populateEnginePicker(); enginePicker.addEventListener('change', () => { engineMo
 if (!desktop) fetch('/api/cloud', {cache: 'no-store', headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(4000)}).then(response => response.ok ? response.json() : null).then(data => { if (!data?.enabled) return; cloudAvailable = true; populateEnginePicker(); for (const slot of slots.values()) previews.refresh(slot); }).catch(() => {});
 
 const categories = ['All', 'Popular', 'Phones', 'Tablets', 'Laptops', 'Desktop', 'Favorites', 'Recently used', 'Custom']; for (const group of categories) { const option = el('option', '', group); option.value = group; $('#category').append(option); }
-function renderCatalog() {
-  const query = $('#search').value.toLowerCase(); const group = $('#category').value; const sort = $('#library-sort').value; let list = catalog.filter(device => {
-    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query); const categoryMatch = group === 'All' || (group === 'Popular' && ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S24'].includes(device.id)) || (group === 'Phones' && device.category === 'phone') || (group === 'Tablets' && device.category === 'tablet') || (group === 'Laptops' && device.category === 'laptop') || (group === 'Desktop' && device.category === 'desktop') || (group === 'Favorites' && favorites.has(device.id)) || (group === 'Recently used' && recent.includes(device.id)) || (group === 'Custom' && device.metadata.accuracy === 'approximate' && device.manufacturer === 'Generic'); return matches && categoryMatch;
-  });
-  list.sort((a, b) => sort === 'size' ? b.physical.outerWidthMm - a.physical.outerWidthMm : sort === 'name' ? a.name.localeCompare(b.name) : recent.indexOf(a.id) - recent.indexOf(b.id));
-  const root = $('#catalog'); root.replaceChildren(); if (!list.length) root.append(el('p', 'note', 'No matching profiles.')); for (const device of list) { const row = el('div', 'catalog-item'); const info = el('div', 'catalog-info'); info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`)); const meta = el('div', 'catalog-meta'); meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', device.metadata.accuracy === 'verified' ? 'verified' : 'approximate', device.metadata.accuracy)); const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => { event.stopPropagation(); favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id); persist(); renderCatalog(); }, null, 'favorite-button'); star.textContent = favorites.has(device.id) ? '★' : '☆'; const addButton = button(`Add ${device.name}`, () => { if (add(device)) status(`${device.name} added`); }, 'plus', 'catalog-add'); row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : device.category === 'desktop' ? 'monitor' : 'monitor'), info, meta, star, addButton); root.append(row); }
+function resetCustomEditor() {
+  editingCustomId = null;
+  $('#custom').reset();
+  $('#custom-heading').textContent = 'Custom device';
+  $('#custom-submit').textContent = 'Add custom';
+  $('#custom-cancel').hidden = true;
 }
-$('#search').addEventListener('input', renderCatalog); $('#category').addEventListener('change', renderCatalog); $('#library-sort').addEventListener('change', renderCatalog); $('#close-dialog').append(button('Close', () => $('#library').close(), 'close')); renderCatalog();
-$('#custom').addEventListener('submit', event => { event.preventDefault(); const width = Number($('#cw').value); const height = Number($('#ch').value); if (!validSize(width, height)) { status('Invalid viewport size'); return; } const outerWidth = Number($('#ow').value) || 72; const outerHeight = Number($('#oh').value) || 148; const custom = normalizeDevice({id: `custom-${Date.now()}`, name: $('#custom-name').value.trim() || 'Custom device', group: $('#frame-style').value === 'desktop' ? 'Desktop' : $('#frame-style').value.includes('ipad') ? 'Tablet' : $('#frame-style').value.includes('laptop') ? 'Laptop' : 'Phone', width, height, dpr: Number($('#cdpr').value) || 1, touch: width < 900, source: 'User-defined custom profile'}); custom.physical.outerWidthMm = outerWidth; custom.physical.outerHeightMm = outerHeight; custom.physical.displayWidthMm = Math.max(20, outerWidth - 8); custom.physical.displayHeightMm = Math.max(20, outerHeight - 8); custom.shell.frameStyle = $('#frame-style').value; custom.metadata.accuracy = 'approximate'; customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40); catalog.push(custom); if (add(custom)) { persist(); renderCatalog(); $('#library').close(); status(`${custom.name} added`); } });
+function editCustomProfile(device) {
+  editingCustomId = device.id;
+  $('#custom-heading').textContent = 'Edit custom device';
+  $('#custom-submit').textContent = 'Save custom';
+  $('#custom-cancel').hidden = false;
+  $('#custom-name').value = device.name;
+  $('#cw').value = device.viewport.width;
+  $('#ch').value = device.viewport.height;
+  $('#cdpr').value = device.viewport.dpr;
+  $('#ow').value = device.physical.outerWidthMm;
+  $('#oh').value = device.physical.outerHeightMm;
+  $('#frame-style').value = device.shell.frameStyle;
+  $('#custom').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  $('#custom-name').focus();
+}
+function removeCustomProfile(device) {
+  if (!confirm('Remove this custom profile from the device library? Existing workspace previews will remain.')) return;
+  customProfiles = customProfiles.filter(item => item.id !== device.id);
+  const index = catalog.findIndex(item => item.id === device.id);
+  if (index >= 0) catalog.splice(index, 1);
+  favorites.delete(device.id);
+  if (editingCustomId === device.id) resetCustomEditor();
+  persist();
+  renderCatalog();
+  status('Custom profile removed from library');
+}
+function renderCatalog() {
+  const query = $('#search').value.toLowerCase();
+  const group = $('#category').value;
+  const sort = $('#library-sort').value;
+  const popular = ['iPhone 17 Pro', 'iPhone 17', 'iPhone 15', 'iPad Air 11 M2', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S25', 'Galaxy S24', 'Pixel 9'];
+  const list = catalog.filter(device => {
+    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query);
+    const categoryMatch = group === 'All'
+      || (group === 'Popular' && popular.includes(device.id))
+      || (group === 'Phones' && device.category === 'phone')
+      || (group === 'Tablets' && device.category === 'tablet')
+      || (group === 'Laptops' && device.category === 'laptop')
+      || (group === 'Desktop' && device.category === 'desktop')
+      || (group === 'Favorites' && favorites.has(device.id))
+      || (group === 'Recently used' && recent.includes(device.id))
+      || (group === 'Custom' && device.metadata.physicalAccuracy === 'user-defined');
+    return matches && categoryMatch;
+  });
+  const recentRank = id => { const index = recent.indexOf(id); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
+  list.sort((a, b) => sort === 'size'
+    ? (Number(b.physical.outerWidthMm) || 0) - (Number(a.physical.outerWidthMm) || 0)
+    : sort === 'name' ? a.name.localeCompare(b.name) : recentRank(a.id) - recentRank(b.id));
+  const root = $('#catalog');
+  root.replaceChildren();
+  if (!list.length) root.append(el('p', 'note', 'No matching profiles.'));
+  for (const device of list) {
+    const row = el('div', 'catalog-item');
+    if (device.metadata.physicalAccuracy === 'user-defined') row.classList.add('catalog-item--custom');
+    const info = el('div', 'catalog-info');
+    const physicalLabel = device.metadata.physicalAccuracy === 'unknown'
+      ? 'physical specs unavailable'
+      : `${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`;
+    info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${physicalLabel}`));
+    const meta = el('div', 'catalog-meta');
+    const accuracyLabel = device.metadata.physicalAccuracy === 'unknown' ? 'viewport only' : device.metadata.accuracy;
+    const accuracyClass = device.metadata.physicalAccuracy === 'unknown' ? 'approximate' : device.metadata.accuracy === 'verified' ? 'verified' : 'approximate';
+    meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', accuracyClass, accuracyLabel));
+    const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => {
+      event.stopPropagation();
+      favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id);
+      persist();
+      renderCatalog();
+    }, null, 'favorite-button');
+    star.textContent = favorites.has(device.id) ? '★' : '☆';
+    const addButton = button(`Add ${device.name}`, () => {
+      if (add(device)) status(`${device.name} added`);
+    }, 'plus', 'catalog-add');
+    row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : 'monitor'), info, meta, star);
+    if (device.metadata.physicalAccuracy === 'user-defined') {
+      row.append(button('Edit custom profile', () => editCustomProfile(device), 'copy', 'catalog-add'));
+      row.append(button('Remove custom profile', () => removeCustomProfile(device), 'close', 'catalog-add'));
+    }
+    row.append(addButton);
+    root.append(row);
+  }
+}
+$('#search').addEventListener('input', renderCatalog);
+$('#category').addEventListener('change', renderCatalog);
+$('#library-sort').addEventListener('change', renderCatalog);
+$('#close-dialog').append(button('Close', () => $('#library').close(), 'close'));
+$('#custom-cancel').addEventListener('click', resetCustomEditor);
+renderCatalog();
+$('#custom').addEventListener('submit', event => {
+  event.preventDefault();
+  const width = Number($('#cw').value);
+  const height = Number($('#ch').value);
+  const outerWidth = Number($('#ow').value);
+  const outerHeight = Number($('#oh').value);
+  const dpr = Number($('#cdpr').value) || 1;
+  const frameStyle = $('#frame-style').value;
+  if (!validSize(width, height)) { status('Invalid viewport size'); return; }
+  if (!(outerWidth >= 20 && outerWidth <= 1000 && outerHeight >= 20 && outerHeight <= 1000)) { status('Outer dimensions must be between 20 and 1000 mm'); return; }
+  if (!(dpr >= .5 && dpr <= 8)) { status('DPR must be between 0.5 and 8'); return; }
+  const group = frameStyle === 'desktop' ? 'Desktop' : frameStyle.includes('ipad') ? 'Tablet' : frameStyle.includes('laptop') ? 'Laptop' : 'Phone';
+  const id = editingCustomId || `custom-${Date.now()}`;
+  const custom = normalizeDevice({
+    id,
+    name: $('#custom-name').value.trim() || 'Custom device',
+    group, width, height, dpr,
+    touch: group === 'Phone' || group === 'Tablet',
+    source: 'User-defined custom profile',
+  });
+  const panel = fitPanelToShell(outerWidth, outerHeight, width, height, 4);
+  if (!panel) { status('Unable to fit this viewport inside the custom shell'); return; }
+  custom.physical.outerWidthMm = outerWidth;
+  custom.physical.outerHeightMm = outerHeight;
+  custom.physical.displayWidthMm = panel.width;
+  custom.physical.displayHeightMm = panel.height;
+  custom.physical.bezel = panel.bezel;
+  custom.physical.cornerRadiusMm = Math.min(12, Math.min(outerWidth, outerHeight) * .12);
+  custom.physical.displayMeasurement = 'user-defined-from-viewport-aspect-ratio';
+  custom.shell.frameStyle = frameStyle;
+  custom.shell.material = 'User-defined';
+  custom.shell.finish = 'Custom';
+  custom.shell.laptopBaseHeightMm = group === 'Laptop' ? 36 : 0;
+  custom.shell.hingeHeightMm = group === 'Laptop' ? 4 : 0;
+  custom.shell.keyboardDeck = group === 'Laptop';
+  custom.shell.baseStyle = group === 'Laptop' ? frameStyle : null;
+  custom.metadata.accuracy = 'approximate';
+  custom.metadata.physicalAccuracy = 'user-defined';
+  custom.metadata.specificationSource = 'User-defined custom profile';
+  const wasEditing = Boolean(editingCustomId);
+  customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40);
+  const existing = catalog.findIndex(item => item.id === custom.id);
+  if (existing >= 0) catalog.splice(existing, 1);
+  catalog.push(custom);
+  if (wasEditing) {
+    for (const slot of slots.values()) {
+      if (slot.d.id !== custom.id) continue;
+      const frame = createDeviceFrame(custom);
+      slot.shell.replaceWith(frame.shell);
+      slot.notice.replaceWith(frame.notice);
+      Object.assign(slot, frame, {d: custom, view: null, ready: false});
+      slot.card.querySelector('.device-info strong').textContent = custom.name;
+      slot.card.setAttribute('aria-label', `${custom.name} device preview`);
+      size(slot);
+      if (slot.remote) bridge.close(slot).finally(() => { if (slot.requested) load(slot, slot.requested); });
+      else if (slot.requested) load(slot, slot.requested);
+      else if (!desktop && advanced?.sampleActive) advanced.sample(slot);
+    }
+    if (scaleMode === 'fit') recalculateFitScale();
+    for (const slot of slots.values()) size(slot);
+    canvasTools?.refresh();
+    resetCustomEditor();
+    persist();
+    renderCatalog();
+    status(`${custom.name} updated`);
+    return;
+  }
+  resetCustomEditor();
+  if (add(custom)) {
+    persist();
+    renderCatalog();
+    $('#library').close();
+    status(`${custom.name} added`);
+  }
+});
 
 const restored = Array.isArray(saved.slots) ? saved.slots.slice(0, MAX_DEVICES).filter(item => item?.d && validSize(item.d.width || item.d.viewport?.width, item.d.height || item.d.viewport?.height)).map(item => ({...item, d: getProfile(item.d.id, catalog) || normalizeDevice(item.d)})) : [];
 for (const item of restored) { add(item.d, Boolean(item.rotated), item.position); const restoredSlot = [...slots.values()].at(-1); if (restoredSlot && item.groupId) { restoredSlot.groupId = item.groupId; restoredSlot.card.dataset.group = item.groupId; } } if (!slots.size) defaults.forEach(profile => add(profile));
-setZoom(canvasZoom); if (saved.freeCanvas) canvasTools.setFree(true); updateCount(); if (!currentUrl && !desktop) advanced.demo(); else if (currentUrl) showEngineHint('Web Preview respects website embedding rules. If a screen is blank, connect Local Engine.');
+setZoom(canvasZoom); if (saved.freeCanvas) canvasTools.setFree(true, true); updateCount(); if (!currentUrl && !desktop) advanced.demo(); else if (currentUrl) showEngineHint('Web Preview respects website embedding rules. If a screen is blank, connect Local Engine.');
 if (saved.canvasPan) canvasTools.setPan(saved.canvasPan);
+window.addEventListener('resize', () => { if (scaleMode === 'fit') { recalculateFitScale(); for (const slot of slots.values()) size(slot); } canvasTools?.refresh(); });
 createActionSync({slots, getActive: () => active, getEnabled: () => actionSync, desktop, status});
 let refreshTimer = null; const live = button('Live reload', () => { if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; live.classList.remove('selected'); status('Live reload stopped'); return; } if (!confirm('Reload all previews every 10 seconds? Unsaved page state may be lost.')) return; live.classList.add('selected'); refreshTimer = setInterval(() => { for (const slot of slots.values()) reload(slot); }, 10000); status('Reload every 10s'); }); $('#fit-all').after(live);
-let scrollBusy = false; setInterval(async () => { if (!desktop || !sync || scrollBusy) return; const slot = slots.get(active); if (!slot?.view) return; scrollBusy = true; try { const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)'); if (Number.isFinite(ratio)) await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${Math.max(0, Math.min(1, ratio))})`))); } catch {} finally { scrollBusy = false; } }, 350);
+let scrollBusy = false;
+setInterval(async () => {
+  if (!sync || scrollBusy) return;
+  const slot = slots.get(active);
+  if (!slot) return;
+  scrollBusy = true;
+  try {
+    if (desktop && slot.view) {
+      const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)');
+      const normalized = clampScrollRatio(ratio);
+      if (normalized !== null) {
+        await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${normalized})`)));
+      }
+    } else if (bridge?.connected && slot.remoteReady) {
+      const state = await bridge.call('state', slot);
+      if (typeof state.url === 'string' && state.url && state.url !== slot.requested) {
+        const next = normalizeUrl(state.url);
+        slot.requested = next;
+        currentUrl = next;
+        $('#url').value = next;
+        for (const other of slots.values()) if (other !== slot) load(other, next);
+        persist();
+        status('Synchronized navigation from ' + slot.d.name);
+      }
+      const ratio = clampScrollRatio(state.scroll);
+      if (ratio !== null) {
+        await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.remoteReady).map(other => bridge.call('scroll', other, {ratio})));
+      }
+    }
+  } catch {} finally { scrollBusy = false; }
+}, 350);
 if (localWorkspaceOrigin) { engineMode = 'auto'; enginePicker.value = 'auto'; bridge.autoPair().catch(error => { status(error.message); for (const slot of slots.values()) if (slot.renderState === 'connecting') previews.set(slot, 'connection-error', error.message, 'Local'); }); }
 $('#url').addEventListener('input', () => { try { const url = normalizeUrl($('#url').value); $('#url-form').dataset.valid = 'true'; $('#url').title = choosePreview(url, {connected: bridge.connected, mode: engineMode, secure: location.protocol === 'https:'}); } catch { $('#url-form').dataset.valid = 'false'; $('#url').title = 'Invalid URL'; } });
 initLanguage();
