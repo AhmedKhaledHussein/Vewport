@@ -1,7 +1,6 @@
 name: CI
 on:
-  push:
-  pull_request:
+  # Manual-only while GitHub-hosted runner allocation is blocked. Vercel runs npm run verify for preview deployments.
   workflow_dispatch:
 permissions:
   contents: read
