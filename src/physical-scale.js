@@ -103,18 +103,23 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
 }
 
 export function calculateFitScale(devices, bounds, options = {}) {
-  const padding = options.padding ?? 48;
   const gap = options.gap ?? 32;
-  if (!devices.length || bounds.width <= 0 || bounds.height <= 0) return options.min ?? 0.16;
+  const padding = options.padding ?? 48;
+  const width = Number(bounds?.width);
+  const height = Number(bounds?.height);
+  if (!devices.length || !(width > 0) || !(height > 0)) return options.min ?? 0.12;
   const baseScale = options.scale ?? 3.2;
-  const layout = arrangeDevices(devices, {scale: baseScale, gap, padding, maxWidth: options.maxWidth || bounds.width});
+  const layout = arrangeDevices(devices, {
+    scale: baseScale,
+    gap,
+    padding,
+    maxWidth: options.maxWidth || width,
+    order: options.order || 'category',
+  });
   const world = boundsForRects(layout);
-  if (!world) return options.min ?? 0.16;
-  const zoomX = Math.max(1, bounds.width - padding * 2) / Math.max(1, world.width);
-  const zoomY = Math.max(1, bounds.height - padding * 2) / Math.max(1, world.height);
-  return clamp(Math.min(zoomX, zoomY), options.min ?? 0.12, options.max ?? 2);
+  if (!world || !(world.width > 0) || !(world.height > 0)) return options.min ?? 0.12;
+  return clamp(Math.min(width / world.width, height / world.height), options.min ?? 0.12, options.max ?? 2);
 }
-
 export function arrangeDevices(devices, {scale = 3.2, gap = 32, padding = 48, maxWidth = 1400, order = 'category'} = {}) {
   const sorted = [...devices].sort((a, b) => {
     if (order === 'manufacturer') return String(a.profile?.manufacturer || '').localeCompare(String(b.profile?.manufacturer || ''));
