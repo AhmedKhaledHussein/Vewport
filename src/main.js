@@ -105,6 +105,7 @@ app.innerHTML = `
     <div id="empty" class="empty"><img src="./brand/mark.svg" alt=""><p class="eyebrow">Vewport / Workspace</p><h1>Build for every screen<span>.</span></h1><p>Enter a URL, add device profiles, and compare the same browser viewport across one spatial canvas.</p><small id="hint"></small></div>
     <div id="devices"></div>
   </main>
+  <aside id="notifications" class="notification-rail" aria-label="Notifications" hidden></aside>
   <aside id="tools-drawer" class="tools-drawer" hidden><div class="drawer-head"><div><span class="eyebrow">Workspace tools</span><strong>Tools</strong></div><button id="close-tools" class="btn icon-only" type="button" aria-label="Close">×</button></div><div class="tool-grid"><button type="button" data-tool="library">Device library</button><button type="button" data-tool="frames">Frame settings</button><button type="button" data-tool="layout">Layout</button><button type="button" data-tool="sync">Synchronization</button><button type="button" data-tool="audit">Responsive audit</button><button type="button" data-tool="capture">Screenshot</button></div></aside>
   <aside id="drawer" hidden><div class="drawer-head"><strong id="drawer-title">Diagnostics</strong><div id="drawer-actions" class="cluster"></div></div><pre id="output"></pre></aside>
   <footer><span id="footer-status">Vewport · every screen. one workspace.</span><span>v0.7.0</span></footer>
@@ -169,8 +170,18 @@ function size(slot) {
 function setZoom(value) { canvasZoom = Math.max(.16, Math.min(1.4, Number(value) || .65)); $('#scale-range').value = String(Math.round((scaleMode === 'manual' ? manualScale : canvasZoom) * 100)); updateScaleLabel(); for (const slot of slots.values()) size(slot); persist(); }
 function clearPreview(slot) { cloud?.release(slot); clearTimeout(slot.navTimer); slot.navId = (slot.navId || 0) + 1; slot.ready = false; slot.view?.remove(); slot.view = null; slot.viewport.replaceChildren(); slot.stateLayer?.remove(); slot.stateLayer = null; }
 function cancelPreview(slot) { clearPreview(slot); if (slot.remote) bridge.close(slot); previews.set(slot, 'unavailable', 'Navigation cancelled.', ''); }
-function external(slot) { if (!slot.requested) return; if (desktop) window.vewportDesktop.external(slot.requested).catch(error => status(error.message)); else window.open(slot.requested, '_blank', 'noopener,noreferrer'); }
-function openLocalWorkspace(slot) { const raw = slot?.requested || currentUrl || $('#url').value; const target = new URL('http://127.0.0.1:4178/'); if (raw) target.searchParams.set('url', normalizeUrl(raw)); window.open(target.href, '_blank', 'noopener,noreferrer'); status('Opening Local Vewport'); }
+function openBrowserUrl(url) {
+  if (!url) return false;
+  if (desktop) { window.vewportDesktop.external(url).catch(error => status(error.message)); return true; }
+  try {
+    const opened = window.open(url, '_blank', 'noopener,noreferrer');
+    if (opened) return true;
+  } catch {}
+  window.location.assign(url);
+  return true;
+}
+function external(slot) { if (!slot.requested) return; openBrowserUrl(slot.requested); }
+function openLocalWorkspace(slot) { const raw = slot?.requested || currentUrl || $('#url').value; const target = new URL('http://127.0.0.1:4178/'); if (raw) target.searchParams.set('url', normalizeUrl(raw)); openBrowserUrl(target.href); status('Opening Local Vewport'); }
 
 function load(slot, url, forceWeb = false) {
   slot.requested = url;
@@ -229,12 +240,9 @@ function add(device, rotated = false, position = null) {
   if (!d || !validSize(d.width, d.height)) { status('Invalid device profile'); return false; }
   const id = String(++seq); const card = el('article', 'device'); const head = el('div', 'device-head'); const info = el('div', 'device-info'); const name = el('strong', '', d.name); const dim = el('small'); const stateLabel = el('span', 'device-status', 'Idle'); const actions = el('div', 'cluster');
   const shell = el('div', 'shell'); const detail = el('div', 'shell-detail'); const displayStage = el('div', 'display-stage'); const viewport = el('div', 'viewport'); const laptopBase = el('div', 'laptop-base'); const notice = el('div', 'preview-note');
-  const moveStateOutsideShell = () => { const panel = shell.querySelector(':scope > .device-state'); if (panel) card.append(panel); };
-  const stateObserver = new MutationObserver(moveStateOutsideShell);
-  stateObserver.observe(shell, {childList: true});
-  const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, stateObserver, view: null, canvasPosition: position};
+  const slot = {id, d, rotated, card, head, dim, shell, detail, displayStage, viewport, laptopBase, notice, stateLabel, view: null, canvasPosition: position};
   info.append(name, dim, stateLabel); head.append(info, actions); displayStage.append(viewport); shell.append(detail, displayStage, laptopBase); card.append(head, shell, notice); $('#devices').append(card); slots.set(id, slot);
-  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.stateObserver.disconnect(); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
+  actions.append(button('Rotate', () => { slot.rotated = !slot.rotated; size(slot); if (slot.remote && slot.remoteReady) bridge.resize(slot, dimensions(slot.d, slot.rotated)).catch(error => status(error.message)); persist(); }, 'rotate'), button('Reload device', () => reload(slot), 'reload'), button('Open target in new tab', () => { if (!currentUrl) { status('Enter a URL first'); return; } external(slot); }, 'monitor'), button('Capture screenshot', () => capture(slot), 'camera'), button('Duplicate', () => add({...slot.d}, slot.rotated), 'copy'), button('Remove device', () => { clearPreview(slot); bridge?.close(slot); slot.card.remove(); slots.delete(id); canvasTools?.clearSelection(); updateCount(); }, 'close'));
   card.addEventListener('pointerenter', () => { active = id; }); card.addEventListener('pointerdown', () => { active = id; });
   if (currentUrl) load(slot, currentUrl); else if (!desktop && advanced?.sampleActive) advanced.sample(slot); else viewport.append(el('div', 'placeholder', 'Ready for a URL'));
   size(slot); canvasTools?.attach(slot); updateCount();
@@ -257,11 +265,28 @@ $('#frame-color').addEventListener('change', event => { frameColor = event.targe
 $('#url-form').addEventListener('submit', event => { event.preventDefault(); navigateAll($('#url').value); });
 
 const pairDialog = el('dialog', 'settings-dialog'); pairDialog.innerHTML = '<div class="dialog-head"><div><span class="eyebrow">Local Engine</span><h2>Interactive browser engine</h2><p>Use the companion for localhost, private networks, blocked embeds, and WebKit previews.</p></div><div id="pair-close"></div></div><div class="engine-steps"><strong>1. Start the engine in your Vewport project folder</strong><pre>npm install\nnpx playwright install chromium webkit\nnpm run companion</pre><strong>2. Open the local workspace or pair this tab</strong><button class="btn primary" id="open-local-workspace">Open Local Vewport</button><form id="pair-form"><input id="pair-token" type="password" autocomplete="off" required placeholder="Pairing token" aria-label="Pairing token"><button class="btn primary">Connect</button></form><p class="note" id="pair-error" role="status"></p><a class="engine-link" href="https://github.com/AhmedKhaledHussein/Vewport#local-engine" target="_blank" rel="noopener noreferrer">Installation guide ↗</a></div>'; document.body.append(pairDialog); $('#pair-close').append(button('Close', () => pairDialog.close(), 'close')); $('#open-local-workspace').addEventListener('click', () => openLocalWorkspace());
-const showEngineHint = (text, options = {}) => { let hint = $('#engine-hint'); if (!hint) { hint = el('div', 'engine-hint'); hint.id = 'engine-hint'; const message = el('span'); const local = button('Open Local Vewport', () => openLocalWorkspace(), null, 'with-text'); local.classList.add('local-link'); local.hidden = true; hint.append(message, local, button('Connect Local Engine', () => pairDialog.showModal(), null, 'with-text'), button('Dismiss', () => { hint.hidden = true; }, 'close')); $('#canvas').before(hint); } hint.querySelector('span').textContent = text; hint.querySelector('.local-link').hidden = !options.localWorkspace; hint.hidden = false; };
-const hideEngineHint = () => { const hint = $('#engine-hint'); if (hint) hint.hidden = true; };
+const notifications = $('#notifications');
+const notificationObserver = new MutationObserver(() => { notifications.hidden = notifications.children.length === 0; });
+notificationObserver.observe(notifications, {childList: true});
+const showEngineHint = text => {
+  let hint = $('#engine-hint');
+  if (!hint) {
+    hint = el('div', 'engine-notification'); hint.id = 'engine-hint';
+    const header = el('div', 'notification-header');
+    header.append(el('strong', 'notification-device', 'Workspace'), button('Dismiss notification', () => hint.remove(), 'close', 'icon-only notification-close'));
+    const message = el('span', 'notification-message');
+    const actions = el('div', 'notification-actions');
+    actions.append(button('Open Local Vewport', () => openLocalWorkspace(), null, 'with-text'), button('Connect Local Engine', () => pairDialog.showModal(), null, 'with-text'));
+    hint.append(header, message, actions); notifications.append(hint);
+  }
+  hint.querySelector('.notification-message').textContent = text;
+  hint.hidden = false;
+  notifications.hidden = false;
+};
+const hideEngineHint = () => { const hint = $('#engine-hint'); if (hint) hint.remove(); };
 
 const pairForm = $('#pair-form');
-previews = installPreviewStates({el, button, connect: () => pairDialog.showModal(), retry: slot => load(slot, slot.requested), web: slot => load(slot, slot.requested, true), external, cancel: cancelPreview, cloud: slot => cloud?.show([slot]), openLocalWorkspace, isCloudAvailable: () => cloudAvailable});
+previews = installPreviewStates({el, button, notificationRoot: notifications, connect: () => pairDialog.showModal(), retry: slot => load(slot, slot.requested), web: slot => load(slot, slot.requested, true), external, cancel: cancelPreview, cloud: slot => cloud?.show([slot]), openLocalWorkspace, isCloudAvailable: () => cloudAvailable});
 bridge = createBridge({status, slots, onState: (slot, state, detail) => previews.set(slot, state, detail, 'Local'), onDisconnect: () => { $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; showEngineHint('Local Engine disconnected. Reconnect to resume.'); }, onConnect: () => { $('#mode').textContent = 'Local Engine'; $('#engine-status').textContent = 'Local Engine'; hideEngineHint(); if (currentUrl && ['auto', 'local'].includes(engineMode)) for (const slot of slots.values()) { slot.notice.hidden = true; load(slot, currentUrl); } } });
 pairForm.addEventListener('submit', async event => { event.preventDefault(); const submit = event.target.querySelector('button'); submit.disabled = true; $('#pair-error').textContent = 'Connecting…'; try { await bridge.pair($('#pair-token').value); $('#pair-token').value = ''; pairDialog.close(); } catch (error) { $('#pair-error').textContent = error.message; } finally { submit.disabled = false; } });
 if (!desktop) { $('.top-right').prepend(button('Local Engine', () => pairDialog.showModal(), null, 'engine-button')); $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; }

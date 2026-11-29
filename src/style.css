@@ -200,3 +200,21 @@ html[dir="rtl"] #canvas .device-head { direction: ltr; }
 html[dir="rtl"] #url-form { direction: ltr; }
 html[dir="rtl"] .device-head .cluster { direction: ltr; }
 html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
+
+.notification-rail { position: fixed; z-index: 50; top: 78px; inset-inline-end: 16px; width: min(360px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
+.notification-rail[hidden] { display: none !important; }
+.notification-rail > * { pointer-events: auto; }
+.notification-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; width: 100%; }
+.notification-device { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-size: 10px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.notification-close { flex: none; min-width: 26px; min-height: 26px; padding: 3px; margin: -3px -3px 0 0; }
+.notification-rail .device-state, .notification-rail .engine-notification { position: relative; inset: auto; width: 100%; max-width: none; margin: 0; padding: 11px 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: color-mix(in srgb, var(--surface) 96%, transparent); box-shadow: 0 12px 32px #0006; backdrop-filter: blur(14px); }
+.notification-rail .device-state { align-items: stretch; gap: 7px; text-align: start; }
+.notification-rail .device-state .state-mark { align-self: flex-start; }
+.notification-rail .device-state .state-title { font-size: 12px; }
+.notification-rail .device-state .state-description { max-width: none; font-size: 10px; }
+.notification-rail .state-actions, .notification-actions { justify-content: flex-start; gap: 6px; }
+.notification-rail .state-actions .btn, .notification-actions .btn { min-height: 28px; font-size: 10px; }
+.notification-rail .state-strip { flex-direction: column; padding: 10px 12px; }
+.notification-rail .state-strip .state-mark, .notification-rail .state-strip .state-description { display: none; }
+.engine-notification { display: grid; gap: 8px; }
+.notification-message { display: block; color: var(--muted); font-size: 11px; line-height: 1.45; }
