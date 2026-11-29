@@ -2,7 +2,7 @@ const VERIFIED_AT = '2026-11-29';
 const SCHEMA_VERSION = 2;
 
 const bezel = (top, right = top, bottom = top, left = right) => ({top, right, bottom, left});
-const round = value => Math.round(value * 10) / 10;
+const round = value => Math.round(value * 1000) / 1000;
 
 export function panelDimensions(diagonalInches, resolution) {
   const diagonalMm = Number(diagonalInches) * 25.4;
