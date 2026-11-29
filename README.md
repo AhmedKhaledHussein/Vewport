@@ -82,3 +82,7 @@ For the local companion, use the Local Engine dialog and Open local workspace if
 
 ## 0.6.0 browser routing
 Auto mode now attempts an actual iframe for public URLs when no local engine is connected. This still cannot guarantee success for GitHub or other frame-restricted sites. On the companion's exact local origin (http://127.0.0.1:4178), pairing is automatic via a same-origin POST with Fetch Metadata and a custom header; cross-origin hosted pairing still requires the terminal token. Restart the companion to renew the token. Cloud Browser is an operator-only pilot disabled by default. See docs/CLOUD.md. It is NOT a publicly enabled browsing service.
+
+
+## 0.6.1 typography and cloud availability
+English interface typography uses the approved Vewport identity font, Inter. Arabic remains Thmanyah. The Cloud Browser option is capability-gated: it is only added to the engine selector and per-device actions when the server's /api/cloud endpoint confirms the provider is configured. Old saved cloud selections safely fall back to Auto while unavailable. An unavailable cloud pilot no longer opens a dead-end modal.

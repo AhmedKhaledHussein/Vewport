@@ -3,4 +3,12 @@
 @font-face{font-family:Thmanyah;src:url("https://framerusercontent.com/assets/ahIxG21c1088n0jA0bPQBjKu6M.woff2") format("woff2");font-weight:500;font-style:normal;font-display:swap}
 @font-face{font-family:Thmanyah;src:url("https://framerusercontent.com/assets/AAY5hsAWwWmVC7qlScZUGjzCgE8.woff2") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 @font-face{font-family:Thmanyah;src:url("https://framerusercontent.com/assets/a9r2dKNoQcqFiTkwxTUnXgAfjws.woff2") format("woff2");font-weight:900;font-style:normal;font-display:swap}
-:root{font-family:Thmanyah,Inter,system-ui,sans-serif}body,button,input,select,textarea{font-family:inherit;font-feature-settings:"ss01" 1,"kern" 1,"liga" 1}html[lang=ar] :is(body,button,input,select,textarea,strong,h1,h2){letter-spacing:normal}#url,#zoom-label,.device-info small,pre,.engine-link{direction:ltr;unicode-bidi:isolate}html[dir=rtl] #devices{direction:ltr}html[dir=rtl] .device-head,html[dir=rtl] .preview-note{direction:rtl}html[dir=rtl] .top-right{margin-left:0;margin-inline-start:auto}html[dir=rtl] .engine-hint{border-left:0;border-inline-start:3px solid var(--accent)}
+:root{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+html[lang=ar]{font-family:Thmanyah,serif}
+body,button,input,select,textarea{font-family:inherit;font-feature-settings:"kern" 1,"liga" 1}
+html[lang=ar] :is(body,button,input,select,textarea,strong,h1,h2){letter-spacing:normal}
+#url,#zoom-label,.device-info strong,.device-info small,pre,code,.engine-link,.brand strong,.tagline{font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;direction:ltr;unicode-bidi:isolate}
+html[dir=rtl] #devices{direction:ltr}
+html[dir=rtl] .device-head,html[dir=rtl] .preview-note{direction:rtl}
+html[dir=rtl] .top-right{margin-left:0;margin-inline-start:auto}
+html[dir=rtl] .engine-hint{border-left:0;border-inline-start:3px solid var(--accent)}

@@ -27,3 +27,6 @@ Per-device evidence-based states, explicit engine selection, local/private URL c
 
 ## 0.6.0
 Auto attempts web embedding for public sites, local origin auto-pairing, operator-gated Browserbase integration with explicit cloud consent and restricted targets. Cloud remains disabled until provider and egress review configured. Hosted iframe restrictions persist; actual local and cloud browser E2E tests are pending.
+
+## 0.6.1
+Hide the Cloud Browser engine and per-device actions unless the API reports enabled; stale saved cloud mode falls back to Auto. Cloud configuration is checked before opening its dialog. Restore Inter for the English brand UI while preserving the existing Thmanyah Arabic font faces and technical LTR typography.
