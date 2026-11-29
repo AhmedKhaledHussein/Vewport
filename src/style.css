@@ -379,3 +379,60 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
   .catalog-item--custom .catalog-add { grid-row: auto; }
   .custom-actions .btn { flex: 1; }
 }
+
+/* Stage 05 — responsive workspace refinement */
+@media (max-width: 760px) {
+  .mini-sidebar {
+    inset-inline: 8px;
+    inset-block: auto 8px;
+    display: flex;
+    width: auto;
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+    overflow-y: hidden;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 12px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(14px);
+  }
+  .mini-sidebar .btn { flex: none; }
+  #devices:not(.free-canvas) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: start;
+    width: 100%;
+    min-width: 100%;
+    gap: 26px;
+    padding: 8px 0 54px;
+  }
+  #devices:not(.free-canvas) .device { max-width: 100%; }
+  .device-head { min-width: min(220px, calc(100vw - 48px)); }
+  #canvas { padding: 20px 12px 70px; }
+  .catalog-item { grid-template-columns: 24px minmax(0,1fr) auto auto auto; gap: 6px; padding: 8px; }
+  .catalog-item--custom { grid-template-columns: 24px minmax(0,1fr) auto; }
+  .catalog-item--custom .catalog-add { grid-row: auto; }
+  .catalog-meta { white-space: normal; }
+}
+@media (min-width: 761px) and (max-width: 1180px) {
+  #devices:not(.free-canvas) { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); min-width: 100%; justify-items: center; gap: 28px; }
+  #devices:not(.free-canvas) .device { max-width: 100%; }
+  .mini-sidebar { bottom: 54px; }
+}
+@media (max-width: 420px) {
+  #app { grid-template-rows: 52px auto auto auto minmax(520px,1fr) auto; }
+  .brand { font-size: 18px; }
+  .brand img { width: 24px; height: 24px; }
+  .toolbar { gap: 5px; }
+  #url-form { min-width: 100%; }
+  .engine-picker { max-width: 112px; }
+  .status-strip { gap: 8px; font-size: 9px; }
+  .status-item + .status-item { padding-inline-start: 8px; }
+  .canvas-toolbar { gap: 5px; }
+  .toolbar-group .btn, .canvas-toolbar select { min-height: 28px; font-size: 9px; }
+  .toolbar-group-end select { max-width: 126px; }
+  .console-row { grid-template-columns: 44px minmax(0,1fr); }
+  .console-time { grid-column: 2; }
+  .console-message-text { grid-column: 1 / -1; }
+}
