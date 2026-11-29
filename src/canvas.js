@@ -386,6 +386,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     getPan: () => ({...pan}),
     setPan(value) { pan = {...pan, ...value}; applyTransform(); persist(); },
     setZoom() { applyTransform(); },
+    refresh() { if (free) { for (const slot of slots.values()) place(slot); updateBounds(); } },
   };
   $('#free-canvas-toggle')?.addEventListener('click', () => setFree(!free));
   $('#fit-all')?.addEventListener('click', fitAll);
