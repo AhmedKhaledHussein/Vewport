@@ -353,3 +353,8 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
   #scale-range { width: 96px; }
   #devices.free-canvas { min-width: 100%; }
 }
+
+/* Keep the frame-color selector authoritative over device-family defaults. */
+.shell[data-color="silver"] { --frame: #a9abb0; --edge: #e0e2e5; --rim: #707178; }
+.shell[data-color="black"] { --frame: #17171a; --edge: #3a3a3e; --rim: #09090b; }
+.shell[data-color="white"] { --frame: #e0e0e4; --edge: #fff; --rim: #94949a; }
