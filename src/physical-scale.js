@@ -164,6 +164,42 @@ export function rectsOverlap(a, b, gap = 0) {
     && a.y < b.y + b.height + gap && a.y + a.height + gap > b.y;
 }
 
+export function resolveRectCollisions(moving, targets, dx = 0, dy = 0, gap = 20, options = {}) {
+  const originX = Number(moving.x ?? moving.left) || 0;
+  const originY = Number(moving.y ?? moving.top) || 0;
+  const width = Math.max(0, Number(moving.width) || 0);
+  const height = Math.max(0, Number(moving.height) || 0);
+  const minX = Number(options.minX ?? 0);
+  const minY = Number(options.minY ?? 0);
+  let x = Math.max(minX, originX + dx);
+  let y = Math.max(minY, originY + dy);
+  let changed = x !== originX + dx || y !== originY + dy;
+  for (let pass = 0; pass < Math.max(1, options.maxPasses ?? 8); pass += 1) {
+    let moved = false;
+    for (const target of targets) {
+      const rect = {x, y, width, height};
+      if (!rectsOverlap(rect, target, gap)) continue;
+      const candidates = [
+        {x: target.x - gap - width, y},
+        {x: target.x + target.width + gap, y},
+        {x, y: target.y - gap - height},
+        {x, y: target.y + target.height + gap},
+      ].filter(item => item.x >= minX && item.y >= minY);
+      if (!candidates.length) continue;
+      candidates.sort((a, b) => (a.x - x) ** 2 + (a.y - y) ** 2 - ((b.x - x) ** 2 + (b.y - y) ** 2));
+      const next = candidates[0];
+      if (next.x !== x || next.y !== y) {
+        x = next.x;
+        y = next.y;
+        moved = true;
+        changed = true;
+      }
+    }
+    if (!moved) break;
+  }
+  return {dx: x - originX, dy: y - originY, changed, rect: {x, y, width, height}};
+}
+
 export function smartAlignment(moving, targets, threshold = 8) {
   let bestX = null;
   let bestY = null;
