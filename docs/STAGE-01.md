@@ -6,8 +6,8 @@
 
 - Committed a version-matched npm lockfile and switched the GitHub workflows to frozen installs with Node 22 and an npm cache.
 - Expanded JavaScript syntax validation, added dependency auditing and configured CI to upload build and test evidence even when checks fail.
-- Preserved the 23 existing unit tests and added three checks covering custom profile serialization and DPR, bezel orientation and canvas fit.
-- Ran the workspace smoke test on Chromium, Firefox and WebKit against controlled local fixtures. The suite checks device creation, saved workspaces, themes, Arabic and English, navigation, pointer interaction, orientation, failure states and recovery.
+- Preserved the 23 existing unit tests and added five checks covering custom profile serialization and DPR, bezel orientation, canvas fit and synchronization loop prevention.
+- Ran the workspace smoke test on Chromium, Firefox and WebKit against controlled local fixtures. The suite checks device creation, saved workspaces, themes, Arabic and English, navigation, pointer interaction, orientation, drag displacement, group persistence, failure states and recovery.
 - Expanded Companion coverage to all three browser engines, real screenshot payloads, viewport resize, responsive audit findings and page exceptions, plus a WebKit UI scenario that stops and restarts the Companion.
 - Updated Electron and added a repeatable smoke check for a packaged executable.
 
@@ -30,6 +30,8 @@ GitHub reported a billing lock before allocating a runner. The latest branch run
 
 ## 4. Architecture changes
 
+Canvas cards use CSS positions under a translating parent. Dragging now applies the pointer displacement in the same units, and header selection is handled once per pointer interaction.
+
 The workspace test starts the built Vite preview and a fixture server on dynamically selected loopback ports. The Companion integration exercises the existing service and restarts it on its normal port. Workflow artifacts gather the built web application, test logs, and screenshots from the controlled runs.
 
 ## 5. Tests executed
@@ -48,11 +50,11 @@ The workspace test starts the built Vite preview and a fixture server on dynamic
 
 ## 6. Test results
 
-Intel macOS ran 26 passing unit tests with zero failures and zero skips. All three workspace browser runs passed. All three Companion engine checks and the WebKit disconnect and recovery scenario passed. Syntax and production build passed. A clean frozen install, syntax check, unit suite and build also passed on Node 22.23.5. Both macOS packages were generated and passed archive integrity checks. The packaged executable started, created native browser guests and opened a controlled localhost page.
+Intel macOS ran 28 passing unit tests with zero failures and zero skips. All three workspace browser runs passed. All three Companion engine checks and the WebKit disconnect and recovery scenario passed. Syntax and production build passed. A clean frozen install, syntax check, baseline unit suite and build also passed on Node 22.23.5. Both macOS packages were generated and passed archive integrity checks. The packaged executable started, created native browser guests and opened a controlled localhost page.
 
 ## 7. Visual verification
 
-The local evidence directory contains six workspace screenshots covering English and Arabic across three engines, three Companion JPEGs, and a packaged macOS screenshot. An automated check against approved visual reference images remains pending.
+The local evidence directory contains six workspace screenshots covering English and Arabic across three engines, three Companion JPEGs, and a packaged macOS screenshot. Each engine also verifies captured light and dark fixture pixels against expected colors. Approved reference images for the workspace and device frames remain pending.
 
 ## 8. Security verification
 
@@ -60,7 +62,7 @@ Companion denied a health request without a token and a request from an untruste
 
 ## 9. Remaining issues
 
-The account owner must clear the GitHub billing lock before a hosted run can execute. The local suites do not yet cover every requested unit case, including canvas drag coordinate accuracy, grouping behavior and synchronization loops. Assertions for slow navigation and target dark-mode, RTL and long-page fixtures remain pending, along with automated visual reference comparisons. The Windows and Linux packaging jobs require execution on their target runners.
+The account owner must clear the GitHub billing lock before a hosted run can execute. The expanded checks cover drag displacement and group persistence in the workspace, mirrored click loop prevention, and slow navigation, dark-mode, RTL and long-page fixtures. Full canvas resize and zoom-to-cursor coverage, desktop synchronization across live guests, and workspace reference image comparisons remain pending. The Windows and Linux packaging jobs require execution on their target runners.
 
 ## 10. Git commit
 

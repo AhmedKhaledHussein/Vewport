@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {mkdir, rm, writeFile} from 'node:fs/promises';
 import {chromium, firefox, webkit} from 'playwright';
+import {PNG} from 'pngjs';
 import {preview} from 'vite';
 import {startFixture} from '../tests/fixtures/site.mjs';
 
@@ -55,6 +56,28 @@ async function run(engine, factory, home) {
     assert.equal(await page.locator('html').getAttribute('dir'), 'ltr');
     await page.getByRole('button', {name: 'Free canvas', exact: true}).click();
     assert.equal(await page.locator('#devices').evaluate(element => element.classList.contains('free-canvas')), true);
+    await page.locator('#snap-toggle').click();
+    const firstDevice = devices.first();
+    const cardPosition = () => firstDevice.evaluate(card => ({x: card.offsetLeft, y: card.offsetTop}));
+    const beforeDrag = await cardPosition();
+    const handle = await firstDevice.locator('.device-info').boundingBox();
+    const x = handle.x + 10;
+    const y = handle.y + 8;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 32, y + 24, {steps: 3});
+    await page.mouse.up();
+    assert.deepEqual(await cardPosition(), {x: beforeDrag.x + 32, y: beforeDrag.y + 24});
+    await firstDevice.locator('.device-info').click();
+    await devices.nth(1).locator('.device-info').click({modifiers: ['Shift']});
+    assert.equal(await page.locator('.device.selected').count(), 2);
+    await page.locator('#group-selected').click();
+    const group = await firstDevice.getAttribute('data-group');
+    assert.ok(group);
+    assert.equal(await devices.nth(1).getAttribute('data-group'), group);
+    await page.reload();
+    assert.equal(await firstDevice.getAttribute('data-group'), group);
+    assert.deepEqual(await cardPosition(), {x: beforeDrag.x + 32, y: beforeDrag.y + 24});
     await page.getByRole('combobox', {name: 'Frame style'}).selectOption('content');
     assert.equal(await page.locator('.shell[data-frame=content]').count(), await devices.count());
 
@@ -79,6 +102,24 @@ async function run(engine, factory, home) {
         ['attempted', 'unavailable', 'timeout'].includes(device.dataset.state)), null, {timeout: 32000})
         .catch(error => { throw new Error(engine + ' did not report a result for ' + path, {cause: error}); });
       assert.equal(await page.locator('.device[data-state=ready]').count(), 0);
+    }
+    await go('/slow');
+    await target.getByRole('heading', {name: 'Responsive fixture'}).waitFor();
+    await go('/rtl');
+    assert.equal(await target.locator('main[lang="ar"]').evaluate(element => getComputedStyle(element).direction), 'rtl');
+    await go('/long');
+    assert.ok(await target.locator('main').evaluate(() => document.documentElement.scrollHeight >= 3000));
+
+    for (const [scheme, rgb] of [['dark', [21, 21, 21, 255]], ['light', [255, 255, 255, 255]]]) {
+      const themePage = await browser.newPage({colorScheme: scheme});
+      await themePage.goto(fixture.origin + '/dark');
+      const screenshot = await themePage.locator('#swatch').screenshot({
+        path: reports + '/' + engine + '-fixture-' + scheme + '.png', scale: 'css',
+      });
+      const {width, height, data} = PNG.sync.read(screenshot);
+      const center = (Math.floor(height / 2) * width + Math.floor(width / 2)) * 4;
+      assert.deepEqual([...data.subarray(center, center + 4)], rgb, scheme + ' target background pixel');
+      await themePage.close();
     }
     await go('/embeddable');
     await target.getByRole('heading', {name: 'Responsive fixture'}).waitFor();

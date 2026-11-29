@@ -107,15 +107,15 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     });
     header.addEventListener('pointermove', event => {
       if (!drag || drag.slot !== slot || drag.pointerId !== event.pointerId) return;
-      const factor = Math.max(.1, getZoom());
-      let next = {x: drag.x + (event.clientX - drag.startX) / factor, y: drag.y + (event.clientY - drag.startY) / factor};
+      // Card positions use CSS pixels. Zoom changes card size, while the parent only translates.
+      let next = {x: drag.x + event.clientX - drag.startX, y: drag.y + event.clientY - drag.startY};
       if (snap) next = snapPosition(next, {grid, targets: [...slots.values()].filter(item => item !== slot).flatMap(item => item.canvasPosition ? [item.canvasPosition] : [])});
       const dx = next.x - drag.x; const dy = next.y - drag.y;
       drag.positions.forEach(({item, position}) => { item.canvasPosition = {x: position.x + dx, y: position.y + dy}; place(item); });
     });
     header.addEventListener('pointerup', event => { if (drag?.slot === slot && drag.pointerId === event.pointerId) { drag = null; persist(); } });
     slot.card.addEventListener('click', event => {
-      if (event.target.closest('button, input, select, iframe, webview, .viewport, .remote-screen')) return;
+      if (event.target.closest('.device-head, button, input, select, iframe, webview, .viewport, .remote-screen')) return;
       select(slot, event.shiftKey || event.metaKey || event.ctrlKey);
     });
     if (free) place(slot); else Object.assign(slot.card.style, {position: '', left: '', top: ''});

@@ -14,7 +14,7 @@ const pages = new Map([
   ['/clipping', '<div style="width:40px;overflow:hidden"><div style="width:400px">Clipped</div></div>'],
   ['/touch-targets', '<button style="width:18px;height:18px;padding:0">A</button>'],
   ['/blank', ''],
-  ['/dark', '<style>body{background:white;color:black}@media(prefers-color-scheme:dark){body{background:#151515;color:white}}</style>Dark-mode fixture'],
+  ['/dark', '<style>#swatch{width:64px;height:64px;background:white}@media(prefers-color-scheme:dark){#swatch{background:#151515}}</style><h1>Dark-mode fixture</h1><div id="swatch"></div>'],
   ['/rtl', '<main dir="rtl" lang="ar">اختبار الاتجاه</main>'],
   ['/long', '<main style="height:3000px">Long page</main>'],
 ]);

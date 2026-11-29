@@ -1,5 +1,5 @@
 // Explicit, desktop-only, best-effort action mirroring. No credentials, submits, or arbitrary scripts from guests.
-function installGuestRecorder(){
+export function installGuestRecorder(){
  if(window.__vewportRecorder)return;
  const queue=[];let limit=0;const selector=e=>{if(e.id)return '#'+CSS.escape(e.id);const test=e.getAttribute('data-testid');if(test)return '[data-testid='+JSON.stringify(test)+']';const parts=[];let n=e;while(n&&n!==document.body&&parts.length<8){const tag=n.localName;if(!tag)return null;let i=1,s=n;while((s=s.previousElementSibling))if(s.localName===tag)i++;parts.unshift(tag+':nth-of-type('+i+')');n=n.parentElement}return n===document.body?'body > '+parts.join(' > '):null};
  const safeInput=e=>e instanceof HTMLInputElement&&['text','search'].includes(e.type)&&e.getAttribute('autocomplete')==='off'&&!/password|passcode|otp|token|secret|credit|card|cvv|email|phone|address/i.test([e.name,e.id,e.getAttribute('aria-label')].join(' '));
@@ -8,7 +8,7 @@ function installGuestRecorder(){
  document.addEventListener('change',e=>{if(e.isTrusted&&safeInput(e.target))send('input',e.target,String(e.target.value).slice(0,200))},true);
  window.__vewportRecorder={drain:()=>queue.splice(0,20)};
 }
-function applyGuestAction(action){
+export function applyGuestAction(action){
  if(location.origin!==action.origin||location.pathname!==action.pathname)return false;
  let e;try{e=document.querySelector(action.path)}catch{return false}if(!e||e.closest('form'))return false;
  if(action.kind==='click'&&e.matches('button[type=button],a[href],[role=button]')&&!e.hasAttribute('download')){if(e.matches('a')&&new URL(e.href,location.href).origin!==location.origin)return false;e.click();return true}
