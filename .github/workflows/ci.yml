@@ -9,10 +9,10 @@ concurrency:
   group: vewport-ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  verify:
-    name: Unit, browser, companion and build verification
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
+  unit:
+    name: Unit tests, syntax checks and production build
+    runs-on: ubuntu-slim
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -24,8 +24,6 @@ jobs:
         run: npm install --ignore-scripts --no-audit --no-fund
       - name: Run unit tests
         run: npm test
-      - name: Build production web app
-        run: npm run build
       - name: Validate runtime entry points
         run: |
           node --check desktop/main.cjs
@@ -33,19 +31,46 @@ jobs:
           node --check scripts/companion.mjs
           node --check src/bridge.js
           node --check src/canvas.js
+      - name: Build production web app
+        run: npm run build
+      - name: Preserve production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: vewport-web-build
+          path: dist/
+          if-no-files-found: error
+
+  browser:
+    name: Chromium, WebKit, Firefox and Local Engine verification
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Restore production build
+        uses: actions/download-artifact@v4
+        with:
+          name: vewport-web-build
+          path: dist/
       - name: Install all Playwright browser engines
         run: npx playwright install --with-deps chromium webkit firefox
       - name: Run cross-browser workspace tests
         run: npm run test:browser
       - name: Run Local Engine companion tests
         run: npm run test:companion
-      - name: Preserve build and diagnostic artifacts
+      - name: Preserve browser and diagnostic artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: vewport-ci-artifacts
+          name: vewport-browser-artifacts
           path: |
-            dist/
             test-results/
             reports/
           if-no-files-found: ignore
