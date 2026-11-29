@@ -369,3 +369,13 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
 .console-row[data-level="error"] .console-level, .console-row[data-level="assert"] .console-level { color: var(--accent); }
 .console-row[data-level="warning"] .console-level { color: #d7a34b; }
 .panel-actions { display: flex; gap: 8px; margin-bottom: 10px; }
+
+.catalog-item--custom { grid-template-columns: 26px minmax(0, 1fr) auto auto auto auto auto; }
+.custom-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.custom-actions .btn { min-width: 110px; }
+@media (max-width: 760px) {
+  .catalog-item--custom { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .catalog-item--custom .catalog-meta { justify-items: start; }
+  .catalog-item--custom .catalog-add { grid-row: auto; }
+  .custom-actions .btn { flex: 1; }
+}
