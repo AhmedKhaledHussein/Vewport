@@ -5,6 +5,7 @@ import {installCanvas} from './canvas.js';
 import {installPanels} from './panels.js';
 import {createBridge} from './bridge.js';
 import {createActionSync} from './sync.js';
+import {clampScrollRatio} from './sync-policy.js';
 import {installAdvanced} from './advanced.js';
 import {normalizeUrl, dimensions, validSize, fixPrompt, auditExpression} from './core.js';
 import {buildCatalog, normalizeDevice, profileSummary, getProfile} from './device-profiles.js';
@@ -538,8 +539,8 @@ setInterval(async () => {
   try {
     if (desktop && slot.view) {
       const ratio = await slot.view.executeJavaScript('scrollY / Math.max(1, document.documentElement.scrollHeight-innerHeight)');
-      if (Number.isFinite(ratio)) {
-        const normalized = Math.max(0, Math.min(1, ratio));
+      const normalized = clampScrollRatio(ratio);
+      if (normalized !== null) {
         await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.view).map(other => other.view.executeJavaScript(`scrollTo(0,Math.max(0,document.documentElement.scrollHeight-innerHeight)*${normalized})`)));
       }
     } else if (bridge?.connected && slot.remoteReady) {
@@ -553,8 +554,8 @@ setInterval(async () => {
         persist();
         status('Synchronized navigation from ' + slot.d.name);
       }
-      if (Number.isFinite(state.scroll)) {
-        const ratio = Math.max(0, Math.min(1, state.scroll));
+      const ratio = clampScrollRatio(state.scroll);
+      if (ratio !== null) {
         await Promise.allSettled([...slots.values()].filter(other => other !== slot && other.remoteReady).map(other => bridge.call('scroll', other, {ratio})));
       }
     }
