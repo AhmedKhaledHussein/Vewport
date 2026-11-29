@@ -216,7 +216,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
 
   function resolveOverlaps(moving, targets, dx, dy) {
     const gap = 20 / zoom();
-    let rect = {...moving, x: moving.x + dx, y: moving.y + dy};
+    let rect = {...moving, x: (moving.x ?? moving.left) + dx, y: (moving.y ?? moving.top) + dy};
     let changed = false;
     for (let pass = 0; pass < 4; pass += 1) {
       let found = false;
@@ -231,7 +231,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
         const next = candidates.sort((a, b) => ((a.dx - dx) ** 2 + (a.dy - dy) ** 2) - ((b.dx - dx) ** 2 + (b.dy - dy) ** 2))[0];
         dx = next.dx;
         dy = next.dy;
-        rect = {...moving, x: moving.x + dx, y: moving.y + dy};
+        rect = {...moving, x: (moving.x ?? moving.left) + dx, y: (moving.y ?? moving.top) + dy};
         found = true;
         changed = true;
       }
@@ -275,7 +275,6 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
       const alignment = snap ? smartAlignment(moving, targets, 8 / factor) : {dx: 0, dy: 0, guides: []};
       dx += alignment.dx;
       dy += alignment.dy;
-      const afterAlignment = {...moving, x: moving.x + alignment.dx, y: moving.y + alignment.dy};
       const collision = resolveOverlaps(drag.moving, targets, dx, dy);
       dx = collision.dx;
       dy = collision.dy;
