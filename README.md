@@ -111,7 +111,7 @@ The companion:
 - Enforces a maximum preview viewport of 3840 × 2160.
 - Does not act as a public proxy or route localhost traffic through Vercel.
 
-The streamed workspace is not a full remote-desktop protocol. Complex drag gestures, IME input, some browser APIs, and advanced synchronization are not supported in every mode.
+The Local Engine stream is not a full remote-desktop protocol. Drag gestures, IME input, live DevTools, advanced synchronization, and some browser APIs are not supported in this mode.
 
 ### Desktop App
 
