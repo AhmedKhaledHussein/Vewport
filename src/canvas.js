@@ -1,6 +1,6 @@
 import {
   arrangeDevices, alignPositions, distributePositions, snapPosition,
-  boundsForRects, rectsOverlap, smartAlignment, zoomPanAtPoint,
+  boundsForRects, smartAlignment, zoomPanAtPoint, resolveRectCollisions,
 } from './physical-scale.js';
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -220,31 +220,6 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     persist();
   };
 
-  function resolveOverlaps(moving, targets, dx, dy) {
-    const gap = 20 / zoom();
-    let rect = {...moving, x: (moving.x ?? moving.left) + dx, y: (moving.y ?? moving.top) + dy};
-    let changed = false;
-    for (let pass = 0; pass < 4; pass += 1) {
-      let found = false;
-      for (const target of targets) {
-        if (!rectsOverlap(rect, target, gap)) continue;
-        const candidates = [
-          {dx: target.x - gap - (rect.x + rect.width), dy: 0},
-          {dx: target.x + target.width + gap - rect.x, dy: 0},
-          {dx: 0, dy: target.y - gap - (rect.y + rect.height)},
-          {dx: 0, dy: target.y + target.height + gap - rect.y},
-        ];
-        const next = candidates.sort((a, b) => ((a.dx - dx) ** 2 + (a.dy - dy) ** 2) - ((b.dx - dx) ** 2 + (b.dy - dy) ** 2))[0];
-        dx = next.dx;
-        dy = next.dy;
-        rect = {...moving, x: (moving.x ?? moving.left) + dx, y: (moving.y ?? moving.top) + dy};
-        found = true;
-        changed = true;
-      }
-      if (!found) break;
-    }
-    return {dx, dy, changed};
-  }
 
   function attach(slot) {
     const header = slot.card.querySelector('.device-head');
@@ -281,7 +256,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
       const alignment = snap ? smartAlignment(moving, targets, 8 / factor) : {dx: 0, dy: 0, guides: []};
       dx += alignment.dx;
       dy += alignment.dy;
-      const collision = resolveOverlaps(drag.moving, targets, dx, dy);
+      const collision = resolveRectCollisions(drag.moving, targets, dx, dy, 20 / factor);
       dx = collision.dx;
       dy = collision.dy;
       drag.positions.forEach(({item, position}) => {
