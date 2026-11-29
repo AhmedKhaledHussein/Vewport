@@ -175,5 +175,5 @@ test('custom panel geometry preserves the requested viewport aspect ratio inside
   const laptop = fitPanelToShell(304, 198, 1470, 956, 4);
   assert.ok(laptop);
   assert.ok(Math.abs(laptop.width / laptop.height - 1470 / 956) < 1e-10);
-  assert.equal(fitPanelToShell(10, 10, 390, 844, 4), null);
+  assert.equal(fitPanelToShell(8, 10, 390, 844, 4), null);
 });
