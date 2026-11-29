@@ -117,6 +117,7 @@ try {
       await page.getByRole('button', {name: 'Zoom in', exact: true}).click();
       assert.notEqual(await page.locator('#zoom-label').textContent(), '65%', name + ': canvas zoom controls');
       await page.getByRole('button', {name: 'Reset zoom', exact: true}).click();
+      await page.locator('#canvas').focus();
       await page.keyboard.press('Control+A');
       assert.equal(await page.locator('.device.selected').count(), await page.locator('.device').count(), name + ': select all shortcut');
       await page.getByRole('button', {name: 'Group', exact: true}).click();
