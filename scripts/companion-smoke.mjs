@@ -90,6 +90,19 @@ try {
       assert.equal(full.headers.get('content-type'), 'image/png');
       assert.ok((await full.arrayBuffer()).byteLength > 100);
       assert.equal((await (await call('state', engine)).json()).url, url);
+      for (const [path, issue] of [
+        ['/overflow', 'possible-horizontal-overflow'],
+        ['/clipping', 'possible-clipping'],
+        ['/touch-targets', 'small-target-review'],
+      ]) {
+        await call('navigate', engine, {url: fixture.origin + path});
+        const diagnostics = await (await call('audit', engine)).json();
+        assert.ok(diagnostics.issues.some(item => item.type === issue), path + ' should report ' + issue);
+      }
+      await call('navigate', engine, {url: fixture.origin + '/exception'});
+      const exception = await (await call('audit', engine)).json();
+      assert.ok(exception.errors.some(message => message.includes('Fixture exception')));
+
     }
     await call('close', engine);
     console.log(engine + ' Companion API smoke checks passed');
