@@ -20,7 +20,9 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
   const displayWidth = display.width * pixelsPerMm;
   const displayHeight = display.height * pixelsPerMm;
   const displayRadius = Math.max(0, (physical.cornerRadiusMm || 0) * pixelsPerMm - Math.max(bezel.left, bezel.top) * pixelsPerMm);
-  const contentScale = Math.min(displayWidth / viewportSize.width, displayHeight / viewportSize.height);
+  // Cover the physical display so the preview never leaves a letterbox strip.
+  // The viewport keeps its aspect ratio; any excess is clipped by display-stage.
+  const contentScale = Math.max(displayWidth / viewportSize.width, displayHeight / viewportSize.height);
   return {
     outer,
     display,

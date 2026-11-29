@@ -144,8 +144,8 @@ function size(slot) {
   slot.viewport.style.width = `${viewportSize.width}px`;
   slot.viewport.style.height = `${viewportSize.height}px`;
   slot.viewport.style.transform = `scale(${metrics.contentScale})`;
-  const letterboxLeft = contentOnly ? 0 : Math.max(0, (metrics.displayWidth - metrics.contentWidth) / 2);
-  const letterboxTop = contentOnly ? 0 : Math.max(0, (metrics.displayHeight - metrics.contentHeight) / 2);
+  const letterboxLeft = contentOnly ? 0 : (metrics.displayWidth - metrics.contentWidth) / 2;
+  const letterboxTop = contentOnly ? 0 : (metrics.displayHeight - metrics.contentHeight) / 2;
   slot.viewport.style.left = `${letterboxLeft}px`;
   slot.viewport.style.top = `${letterboxTop}px`;
   slot.displayStage.style.width = `${contentOnly ? metrics.contentWidth : metrics.displayWidth}px`;

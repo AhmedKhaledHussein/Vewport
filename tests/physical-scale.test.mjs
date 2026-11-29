@@ -14,7 +14,7 @@ test('curated profiles keep viewport and physical specifications separate', () =
   assert.equal(iphone.metadata.accuracy, 'verified');
 });
 
-test('physical metrics share one proportional scale without changing viewport dimensions', () => {
+test('physical metrics cover the display without changing viewport dimensions', () => {
   const phone = getProfile('iPhone 15', catalog);
   const tablet = getProfile('iPad (10th gen)', catalog);
   const phoneMetrics = physicalMetrics(phone, false, .6);
@@ -24,6 +24,8 @@ test('physical metrics share one proportional scale without changing viewport di
   assert.equal(phoneMetrics.displayLeft, 1.6 * 0.6);
   assert.equal(phoneMetrics.displayTop, 1.5 * 0.6);
   assert.ok(phoneMetrics.displayRadius > 0);
+  assert.ok(phoneMetrics.contentWidth >= phoneMetrics.displayWidth);
+  assert.ok(phoneMetrics.contentHeight >= phoneMetrics.displayHeight);
   assert.equal(phone.viewport.width, 393);
   assert.equal(phone.viewport.height, 852);
   assert.ok(phoneMetrics.contentScale > 0);
