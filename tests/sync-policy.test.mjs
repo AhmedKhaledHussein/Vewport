@@ -28,6 +28,8 @@ test('sensitive field detection catches common credentials and personal data lab
   assert.equal(isSensitiveField('password'), true);
   assert.equal(isSensitiveField('billing', 'credit-card-number'), true);
   assert.equal(isSensitiveField('phone'), true);
+  assert.equal(isSensitiveField('ssn'), true);
+  assert.equal(isSensitiveField('bank-account'), true);
   assert.equal(isSensitiveField('search-query'), false);
 });
 
