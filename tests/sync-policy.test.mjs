@@ -1,6 +1,8 @@
+import vm from 'node:vm';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {clampScrollRatio, isSafeMirrorAction, isSafeMirrorInput, isSensitiveField} from '../src/sync-policy.js';
+import {guestPolicySource} from '../src/sync.js';
 
 const page = {origin: 'https://shop.example', pathname: '/catalog'};
 const click = {
@@ -54,4 +56,16 @@ test('scroll synchronization ratios are clamped and invalid values are ignored',
   assert.equal(clampScrollRatio(.45), .45);
   assert.equal(clampScrollRatio(3), 1);
   assert.equal(clampScrollRatio(Number.NaN), null);
+});
+
+
+test('guest-injected policy source is self-contained and executable in an isolated page context', () => {
+  const context = {};
+  vm.runInNewContext(guestPolicySource + ';globalThis.policy={isSafeMirrorInput,isSafeMirrorAction};', context);
+  assert.equal(context.policy.isSafeMirrorInput({type: 'text', autocomplete: 'off', name: 'search'}), true);
+  assert.equal(context.policy.isSafeMirrorInput({type: 'text', autocomplete: 'off', name: 'access_token'}), false);
+  assert.equal(context.policy.isSafeMirrorAction({
+    kind: 'click', path: '#next', origin: page.origin, pathname: page.pathname,
+    elementType: 'button', inForm: false, download: false,
+  }, page), true);
 });
