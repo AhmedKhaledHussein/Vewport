@@ -95,9 +95,15 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     if (next === free) return;
     if (next) {
       // Capture the current flow layout before switching cards to absolute positioning.
+      const rootRect = devices.getBoundingClientRect();
+      const currentZoom = zoom();
       for (const slot of slots.values()) {
         if (!preservePositions || !slot.canvasPosition) {
-          slot.canvasPosition = {x: Math.max(0, slot.card.offsetLeft), y: Math.max(0, slot.card.offsetTop)};
+          const cardRect = slot.card.getBoundingClientRect();
+          slot.canvasPosition = {
+            x: Math.max(0, (cardRect.left - rootRect.left) / currentZoom),
+            y: Math.max(0, (cardRect.top - rootRect.top) / currentZoom),
+          };
         }
       }
       free = true;
@@ -163,7 +169,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
       x: (canvas.clientWidth - bounds.width * nextZoom) / 2 - originX - bounds.left * nextZoom,
       y: (canvas.clientHeight - bounds.height * nextZoom) / 2 - originY - bounds.top * nextZoom,
     };
-    setScale?.({mode: 'fit', zoom: nextZoom});
+    setScale?.({mode: 'canvas-zoom', zoom: nextZoom});
     applyTransform();
     persist();
     status(items.length === slots.size ? 'All devices fitted to canvas' : 'Selected devices fitted to canvas');
@@ -177,7 +183,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
   const zoomAt = (next, cursor) => {
     const nextZoom = clamp(next, .12, 2.5);
     pan = zoomPanAtPoint(pan, cursor, zoom(), nextZoom);
-    setScale?.({mode: 'manual', zoom: nextZoom});
+    setScale?.({mode: 'canvas-zoom', zoom: nextZoom});
     applyTransform();
     persist();
   };
@@ -190,7 +196,7 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
   };
   const resetZoom = () => {
     pan = {x: 0, y: 0};
-    setScale?.({mode: 'physical', zoom: .65});
+    setScale?.({mode: 'canvas-zoom', zoom: 1});
     applyTransform();
     persist();
     status('Canvas zoom reset');
@@ -363,6 +369,18 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
     },
     reset() { pan = {x: 0, y: 0}; applyTransform(); if (free) arrange(); status('Canvas reset'); },
     clearSelection,
+    selectAll() { selected.clear(); for (const slot of slots.values()) selected.add(slot.id); emitSelection(); },
+    nudgeSelected(dx, dy) {
+      const items = selection();
+      if (!items.length) return;
+      items.forEach(item => {
+        const next = snapPosition({x: (item.canvasPosition?.x || 0) + dx, y: (item.canvasPosition?.y || 0) + dy}, {grid: snap ? grid : 1});
+        item.canvasPosition = next;
+        if (free) place(item);
+      });
+      if (free) updateBounds();
+      persist();
+    },
     toggleSnap,
     setGrid(value) { grid = Math.max(4, Number(value) || 16); },
     getPan: () => ({...pan}),
@@ -385,6 +403,25 @@ export function installCanvas({$, slots, status, size, persist, getZoom, getScal
   $('#zoom-out')?.addEventListener('click', () => zoomBy(.9));
   $('#reset-zoom')?.addEventListener('click', resetZoom);
   $('#clear-selection')?.addEventListener('click', clearSelection);
+  document.addEventListener('keydown', event => {
+    if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], dialog')) return;
+    const command = event.metaKey || event.ctrlKey;
+    const key = event.key.toLowerCase();
+    if (command && key === 'a') { event.preventDefault(); api.selectAll(); return; }
+    if (command && key === 'g') { event.preventDefault(); event.shiftKey ? api.ungroupSelected() : api.groupSelected(); return; }
+    if (event.key === 'Escape') { api.clearSelection(); clearGuides(); return; }
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+      if (!selected.size) return;
+      event.preventDefault();
+      const step = event.shiftKey ? grid * 4 : (snap ? grid : 1);
+      api.nudgeSelected(event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0, event.key === 'ArrowUp' ? -step : event.key === 'ArrowDown' ? step : 0);
+      return;
+    }
+    if (event.key === '+' || event.key === '=') { event.preventDefault(); zoomBy(1.1); }
+    else if (event.key === '-') { event.preventDefault(); zoomBy(.9); }
+    else if (event.key === '0') { event.preventDefault(); resetZoom(); }
+    else if (event.key === 'Home') { event.preventDefault(); fitAll(); }
+  });
   emitSelection();
   return api;
 }
