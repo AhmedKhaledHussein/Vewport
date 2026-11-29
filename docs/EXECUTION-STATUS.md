@@ -16,7 +16,9 @@ Application version at baseline: 0.7.0
 - A retry (attempt 2) also failed before any job step was recorded. The job reported runner ID 0, an empty runner name, and an empty steps array. GitHub did not provide downloadable job logs for that attempt.
 - The first execution-branch run (46256638735) also failed before any step began, even with an explicit ubuntu-24.04 label. Its job reported runner ID 0 and an empty steps array.
 - A split-runner attempt (46256745931) failed before any step on ubuntu-slim as well; its unit job reported runner ID 0 and an empty steps array. The dependent browser job was therefore skipped.
-- The CI is being moved to the Windows hosted-runner pool as a diagnostic fallback. This is not a product-code failure and must not be reported as a passing test run.
+- A Windows fallback attempt (46256808299) also failed before any step. Its unit job reported runner ID 0 and an empty steps array; the browser job was skipped.
+- The GitHub Status API snapshot retrieved during this investigation showed no unresolved incidents at 2026-11-29 05:53 UTC. The repository jobs still fail before runner assignment, so a repository/account-specific Actions configuration or provisioning issue remains possible.
+- This is not a product-code failure and must not be reported as a passing test run.
 - This is evidence of a GitHub-hosted runner/job-start failure, not evidence that the application's unit, browser, or companion tests failed.
 - The latest Vercel deployment status recorded for the baseline commit was successful. This does not certify the Local Engine or desktop application.
 - At baseline, only main existed and no open pull requests were listed. The isolated execution branch was then created.
@@ -25,7 +27,7 @@ Application version at baseline: 0.7.0
 
 | Stage | Scope | Status |
 |---|---|---|
-| 01 | Restore CI, unit tests, browser tests, and companion tests | IN PROGRESS — unit/build and browser jobs are now separated; runner startup and actual test results remain unverified |
+| 01 | Restore CI, unit tests, browser tests, and companion tests | BLOCKED — hosted runner assignment fails before any step on ubuntu-24.04, ubuntu-slim, and windows-latest |
 | 02 | Real Device Engine and verified device specifications | NOT STARTED |
 | 03 | Smart Canvas coordinate system, zoom, dragging, guides, and grouping | NOT STARTED |
 | 04 | Device Library and advanced custom profiles | NOT STARTED |
