@@ -6,6 +6,7 @@ Baseline branch: main
 Baseline commit: 312e9d103f57ee4c660c550b37af30d1c3ab317e  
 Execution branch: codex/master-overhaul-2026-11-29  
 Application version: 0.8.0
+Latest verified execution commit: `f9d9a5d39f6cfa34a1904a912703039cbefd792e`
 
 ## Baseline findings
 
@@ -19,7 +20,7 @@ Application version: 0.8.0
 
 | Stage | Scope | Status |
 |---|---|---|
-| 01 | Restore CI, unit tests, browser tests, and companion tests | **BLOCKED** — GitHub-hosted runner assignment fails before job steps. A local/Vercel verification path is being used instead. |
+| 01 | Restore CI, unit tests, browser tests, and companion tests | **PARTIALLY VERIFIED** — GitHub-hosted runner assignment remains blocked; Vercel/local unit, syntax, and production-build verification now passes. Browser/companion E2E remains pending. |
 | 02 | Real Device Engine and manufacturer-linked device specifications | **IMPLEMENTED** — versioned profile model, selected official device dimensions, model-aware frames and browser emulation. Physical-device and companion acceptance still pending. |
 | 03 | Smart Canvas coordinate system, zoom, dragging, guides, grouping, and layout | **IMPLEMENTED** — shared coordinate math, snapping, smart alignment, collision resolution, fit/align/distribute, keyboard controls, and persistence. Browser interaction tests added; not yet run. |
 | 04 | Device Library and advanced custom profiles | **IMPLEMENTED** — search, categories, favorites, recent, sort, custom create/edit/remove, and user-defined physical geometry. Browser tests added; not yet run. |
@@ -92,12 +93,13 @@ Application version: 0.8.0
 
 ## Verification evidence and limitations
 
-- The Vercel preview for the execution branch has previously reached **READY** and returned **HTTP 200**.
-- Vercel's build command is now configured to run `npm run verify`, which runs Node unit tests, JavaScript syntax checks, and the production Vite build. The latest deployment logs must be inspected before marking this verification gate as passed.
-- `npm run verify:e2e` runs the Chromium/WebKit/Firefox workspace smoke test and Local Engine companion smoke test. These tests require Playwright browser binaries and a localhost companion process.
+- The Vercel preview for execution commit `f9d9a5d39f6cfa34a1904a912703039cbefd792e` reached **READY** and returned **HTTP 200**.
+- The Vercel build command runs `npm run verify`. The inspected deployment log reports **39 tests, 39 pass, 0 fail**, then all configured `node --check` commands completed and Vite reported `✓ built` with 21 modules transformed.
+- This confirms the unit-test, syntax-check, and production web-build gates for this commit. It does not run the Playwright browser or Local Engine companion E2E suite.
+- `npm run verify:e2e` runs the Chromium/WebKit/Firefox workspace smoke test and Local Engine companion smoke test. These scripts are syntax-checked but have not yet been executed; they require Playwright browser binaries and a localhost companion process.
 - GitHub Actions runner provisioning remains blocked; do not claim a GitHub Actions pass.
 - A Vercel-ready web build does not certify Electron, the Local Engine, native device behavior, or signed desktop installers.
-- No production deployment or merge to `main` is claimed by this status file.
+- The preview URL returned HTTP 200. Production deployment and merge to `main` are intentionally not claimed while browser/companion E2E and desktop packaging remain open.
 
 ## Local verification commands
 
