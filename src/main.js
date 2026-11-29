@@ -346,13 +346,68 @@ if (!desktop) fetch('/api/cloud', {cache: 'no-store', headers: {Accept: 'applica
 const categories = ['All', 'Popular', 'Phones', 'Tablets', 'Laptops', 'Desktop', 'Favorites', 'Recently used', 'Custom']; for (const group of categories) { const option = el('option', '', group); option.value = group; $('#category').append(option); }
 function renderCatalog() {
   const query = $('#search').value.toLowerCase(); const group = $('#category').value; const sort = $('#library-sort').value; let list = catalog.filter(device => {
-    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query); const categoryMatch = group === 'All' || (group === 'Popular' && ['iPhone 15', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S24'].includes(device.id)) || (group === 'Phones' && device.category === 'phone') || (group === 'Tablets' && device.category === 'tablet') || (group === 'Laptops' && device.category === 'laptop') || (group === 'Desktop' && device.category === 'desktop') || (group === 'Favorites' && favorites.has(device.id)) || (group === 'Recently used' && recent.includes(device.id)) || (group === 'Custom' && device.metadata.accuracy === 'approximate' && device.manufacturer === 'Generic'); return matches && categoryMatch;
+    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query); const categoryMatch = group === 'All' || (group === 'Popular' && ['iPhone 17 Pro', 'iPhone 17', 'iPhone 15', 'iPad Air 11 M2', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S25', 'Galaxy S24', 'Pixel 9'].includes(device.id)) || (group === 'Phones' && device.category === 'phone') || (group === 'Tablets' && device.category === 'tablet') || (group === 'Laptops' && device.category === 'laptop') || (group === 'Desktop' && device.category === 'desktop') || (group === 'Favorites' && favorites.has(device.id)) || (group === 'Recently used' && recent.includes(device.id)) || (group === 'Custom' && device.metadata.physicalAccuracy === 'user-defined'); return matches && categoryMatch;
   });
-  list.sort((a, b) => sort === 'size' ? b.physical.outerWidthMm - a.physical.outerWidthMm : sort === 'name' ? a.name.localeCompare(b.name) : recent.indexOf(a.id) - recent.indexOf(b.id));
+  const recentRank = id => { const index = recent.indexOf(id); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
+  list.sort((a, b) => sort === 'size'
+    ? (Number(b.physical.outerWidthMm) || 0) - (Number(a.physical.outerWidthMm) || 0)
+    : sort === 'name' ? a.name.localeCompare(b.name) : recentRank(a.id) - recentRank(b.id));
   const root = $('#catalog'); root.replaceChildren(); if (!list.length) root.append(el('p', 'note', 'No matching profiles.')); for (const device of list) { const row = el('div', 'catalog-item'); const info = el('div', 'catalog-info'); const physicalLabel = device.metadata.physicalAccuracy === 'unknown' ? 'physical specs unavailable' : `${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`; info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${physicalLabel}`)); const meta = el('div', 'catalog-meta'); const accuracyLabel = device.metadata.physicalAccuracy === 'unknown' ? 'viewport only' : device.metadata.accuracy; const accuracyClass = device.metadata.physicalAccuracy === 'unknown' ? 'approximate' : device.metadata.accuracy === 'verified' ? 'verified' : 'approximate'; meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', accuracyClass, accuracyLabel)); const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => { event.stopPropagation(); favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id); persist(); renderCatalog(); }, null, 'favorite-button'); star.textContent = favorites.has(device.id) ? '★' : '☆'; const addButton = button(`Add ${device.name}`, () => { if (add(device)) status(`${device.name} added`); }, 'plus', 'catalog-add'); row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : device.category === 'desktop' ? 'monitor' : 'monitor'), info, meta, star, addButton); root.append(row); }
 }
 $('#search').addEventListener('input', renderCatalog); $('#category').addEventListener('change', renderCatalog); $('#library-sort').addEventListener('change', renderCatalog); $('#close-dialog').append(button('Close', () => $('#library').close(), 'close')); renderCatalog();
-$('#custom').addEventListener('submit', event => { event.preventDefault(); const width = Number($('#cw').value); const height = Number($('#ch').value); if (!validSize(width, height)) { status('Invalid viewport size'); return; } const outerWidth = Number($('#ow').value) || 72; const outerHeight = Number($('#oh').value) || 148; const custom = normalizeDevice({id: `custom-${Date.now()}`, name: $('#custom-name').value.trim() || 'Custom device', group: $('#frame-style').value === 'desktop' ? 'Desktop' : $('#frame-style').value.includes('ipad') ? 'Tablet' : $('#frame-style').value.includes('laptop') ? 'Laptop' : 'Phone', width, height, dpr: Number($('#cdpr').value) || 1, touch: width < 900, source: 'User-defined custom profile'}); custom.physical.outerWidthMm = outerWidth; custom.physical.outerHeightMm = outerHeight; custom.physical.displayWidthMm = Math.max(20, outerWidth - 8); custom.physical.displayHeightMm = Math.max(20, outerHeight - 8); custom.physical.bezel = {top: 4, right: 4, bottom: 4, left: 4}; custom.physical.cornerRadiusMm = 8; custom.shell.frameStyle = $('#frame-style').value; custom.metadata.accuracy = 'approximate'; custom.metadata.physicalAccuracy = 'user-defined'; custom.metadata.specificationSource = 'User-defined custom profile'; customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40); catalog.push(custom); if (add(custom)) { persist(); renderCatalog(); $('#library').close(); status(`${custom.name} added`); } });
+$('#custom').addEventListener('submit', event => {
+  event.preventDefault();
+  const width = Number($('#cw').value);
+  const height = Number($('#ch').value);
+  const outerWidth = Number($('#ow').value);
+  const outerHeight = Number($('#oh').value);
+  const dpr = Number($('#cdpr').value) || 1;
+  const frameStyle = $('#frame-style').value;
+  if (!validSize(width, height)) { status('Invalid viewport size'); return; }
+  if (!(outerWidth >= 20 && outerWidth <= 1000 && outerHeight >= 20 && outerHeight <= 1000)) { status('Outer dimensions must be between 20 and 1000 mm'); return; }
+  if (!(dpr >= .5 && dpr <= 8)) { status('DPR must be between 0.5 and 8'); return; }
+  const group = frameStyle === 'desktop' ? 'Desktop' : frameStyle.includes('ipad') ? 'Tablet' : frameStyle.includes('laptop') ? 'Laptop' : 'Phone';
+  const custom = normalizeDevice({
+    id: `custom-${Date.now()}`,
+    name: $('#custom-name').value.trim() || 'Custom device',
+    group, width, height, dpr,
+    touch: group === 'Phone' || group === 'Tablet',
+    source: 'User-defined custom profile',
+  });
+  const bezelMm = 4;
+  const availableWidth = Math.max(1, outerWidth - bezelMm * 2);
+  const availableHeight = Math.max(1, outerHeight - bezelMm * 2);
+  const viewportRatio = width / height;
+  const panelWidth = Math.min(availableWidth, availableHeight * viewportRatio);
+  const panelHeight = panelWidth / viewportRatio;
+  custom.physical.outerWidthMm = outerWidth;
+  custom.physical.outerHeightMm = outerHeight;
+  custom.physical.displayWidthMm = panelWidth;
+  custom.physical.displayHeightMm = panelHeight;
+  custom.physical.bezel = {top: (outerHeight - panelHeight) / 2, right: (outerWidth - panelWidth) / 2, bottom: (outerHeight - panelHeight) / 2, left: (outerWidth - panelWidth) / 2};
+  custom.physical.cornerRadiusMm = Math.min(12, Math.min(outerWidth, outerHeight) * .12);
+  custom.physical.displayMeasurement = 'user-defined-from-viewport-aspect-ratio';
+  custom.shell.frameStyle = frameStyle;
+  custom.shell.material = 'User-defined';
+  custom.shell.finish = 'Custom';
+  custom.shell.laptopBaseHeightMm = group === 'Laptop' ? 36 : 0;
+  custom.shell.hingeHeightMm = group === 'Laptop' ? 4 : 0;
+  custom.shell.keyboardDeck = group === 'Laptop';
+  custom.shell.baseStyle = group === 'Laptop' ? frameStyle : null;
+  custom.metadata.accuracy = 'approximate';
+  custom.metadata.physicalAccuracy = 'user-defined';
+  custom.metadata.specificationSource = 'User-defined custom profile';
+  customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40);
+  const existing = catalog.findIndex(item => item.id === custom.id);
+  if (existing >= 0) catalog.splice(existing, 1);
+  catalog.push(custom);
+  if (add(custom)) {
+    persist();
+    renderCatalog();
+    $('#library').close();
+    status(`${custom.name} added`);
+  }
+});
 
 const restored = Array.isArray(saved.slots) ? saved.slots.slice(0, MAX_DEVICES).filter(item => item?.d && validSize(item.d.width || item.d.viewport?.width, item.d.height || item.d.viewport?.height)).map(item => ({...item, d: getProfile(item.d.id, catalog) || normalizeDevice(item.d)})) : [];
 for (const item of restored) { add(item.d, Boolean(item.rotated), item.position); const restoredSlot = [...slots.values()].at(-1); if (restoredSlot && item.groupId) { restoredSlot.groupId = item.groupId; restoredSlot.card.dataset.group = item.groupId; } } if (!slots.size) defaults.forEach(profile => add(profile));
