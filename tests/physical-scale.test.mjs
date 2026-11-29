@@ -23,6 +23,7 @@ test('physical metrics share one proportional scale without changing viewport di
   assert.ok(tabletMetrics.outerHeight > phoneMetrics.outerHeight);
   assert.equal(phoneMetrics.displayLeft, 1.6 * 0.6);
   assert.equal(phoneMetrics.displayTop, 1.5 * 0.6);
+  assert.ok(phoneMetrics.displayRadius > 0);
   assert.equal(phone.viewport.width, 393);
   assert.equal(phone.viewport.height, 852);
   assert.ok(phoneMetrics.contentScale > 0);

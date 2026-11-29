@@ -148,6 +148,7 @@ function size(slot) {
   slot.displayStage.style.left = `${contentOnly ? 0 : metrics.displayLeft}px`;
   slot.displayStage.style.top = `${contentOnly ? 0 : metrics.displayTop}px`;
   slot.displayStage.style.transform = 'none';
+  slot.displayStage.style.borderRadius = `${contentOnly ? 0 : metrics.displayRadius}px`;
   slot.shell.style.width = `${contentOnly ? metrics.contentWidth : metrics.outerWidth}px`;
   slot.shell.style.height = `${contentOnly ? metrics.contentHeight : metrics.outerHeight + metrics.baseHeight}px`;
   slot.shell.style.setProperty('--content-scale', metrics.contentScale);

@@ -19,6 +19,7 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
   const outerHeight = outer.height * pixelsPerMm;
   const displayWidth = display.width * pixelsPerMm;
   const displayHeight = display.height * pixelsPerMm;
+  const displayRadius = Math.max(0, (physical.cornerRadiusMm || 0) * pixelsPerMm - Math.max(bezel.left, bezel.top) * pixelsPerMm);
   const contentScale = Math.min(displayWidth / viewportSize.width, displayHeight / viewportSize.height);
   return {
     outer,
@@ -31,6 +32,7 @@ export function physicalMetrics(device, rotated = false, pixelsPerMm = 1) {
     bezel,
     displayLeft: bezel.left * pixelsPerMm,
     displayTop: bezel.top * pixelsPerMm,
+    displayRadius,
     contentScale,
     contentWidth: viewportSize.width * contentScale,
     contentHeight: viewportSize.height * contentScale,
