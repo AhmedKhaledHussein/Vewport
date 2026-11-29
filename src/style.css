@@ -358,3 +358,14 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
 .shell[data-color="silver"] { --frame: #a9abb0; --edge: #e0e2e5; --rim: #707178; }
 .shell[data-color="black"] { --frame: #17171a; --edge: #3a3a3e; --rim: #09090b; }
 .shell[data-color="white"] { --frame: #e0e0e4; --edge: #fff; --rim: #94949a; }
+
+.console-list { display: grid; gap: 0; max-height: min(62vh, 680px); overflow: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.console-row { display: grid; grid-template-columns: 54px 120px minmax(0,1fr); align-items: start; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.console-row:last-child { border-bottom: 0; }
+.console-level { color: var(--muted); font-size: 9px; font-weight: 800; }
+.console-time { color: var(--faint); font-size: 9px; }
+.console-message-text { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; color: var(--text); }
+.console-row[data-level="error"], .console-row[data-level="assert"] { background: #f5581510; }
+.console-row[data-level="error"] .console-level, .console-row[data-level="assert"] .console-level { color: var(--accent); }
+.console-row[data-level="warning"] .console-level { color: #d7a34b; }
+.panel-actions { display: flex; gap: 8px; margin-bottom: 10px; }
