@@ -19,11 +19,16 @@ The proportional scale is not a calibrated ruler. It must not be described as gu
 
 | Profile | Chassis W × H × T (mm) | Display | Browser viewport fallback | DPR | Chassis source |
 |---|---:|---:|---:|---:|---|
+| iPhone 17 | 71.5 × 149.6 × 7.95 | 6.27 in, 1206 × 2622 native | 402 × 874 | 3 | [Apple](https://support.apple.com/en-us/125089) |
+| iPhone 17 Pro | 71.9 × 150 × 8.75 | 6.27 in, 1206 × 2622 native | 402 × 874 | 3 | [Apple](https://support.apple.com/en-us/125090) |
+| iPhone 16 | 71.6 × 147.6 × 7.8 | 6.12 in, 1179 × 2556 native | 393 × 852 | 3 | [Apple](https://support.apple.com/en-us/121029) |
 | iPhone 15 | 71.6 × 147.6 × 7.8 | 6.12 in, 1179 × 2556 native | 393 × 852 | 3 | [Apple](https://support.apple.com/en-us/111831) |
 | iPhone 14 Pro | 71.5 × 147.5 × 7.85 | 6.12 in, 1179 × 2556 native | 393 × 852 | 3 | [Apple](https://support.apple.com/en-us/111849) |
 | iPhone 13 | 71.5 × 146.7 × 7.65 | 6.06 in, 1170 × 2532 native | 390 × 844 | 3 | [Apple](https://support.apple.com/en-us/111872) |
 | iPhone SE (3rd gen) | 67.3 × 138.4 × 7.3 | 4.7 in, 750 × 1334 native | 375 × 667 | 2 | [Apple](https://support.apple.com/en-us/111866) |
+| Galaxy S25 | 70.5 × 146.9 × 7.2 | 6.2 in, 1080 × 2340 native | 384 × 832 | 3 | [Samsung Mobile Press](https://www.samsungmobilepress.com/media-assets/galaxy-s25?tab=specs) |
 | Galaxy S24 | 70.6 × 147 × 7.6 | 6.2 in, 1080 × 2340 native | 384 × 832 | 3 | [Samsung Egypt](https://www.samsung.com/eg/business/smartphones/galaxy-s/galaxy-s24-sm-s921bzacmea/) |
+| Pixel 9 | 72 × 152.8 × 8.5 | 6.3 in, 1080 × 2424 native | 412 × 924 | 2.625 | [Google](https://support.google.com/pixelphone/answer/7158570) |
 | Pixel 7 | 73.2 × 155.6 × 8.7 | 6.3 in, 1080 × 2400 native | 412 × 915 | 2.625 | [Google](https://support.google.com/pixelphone/answer/7158570) |
 | iPad (10th gen) | 179.5 × 248.6 × 7 | 10.86 in, 1640 × 2360 native | 820 × 1180 | 2 | [Apple](https://support.apple.com/en-us/111840) |
 | iPad Air 11 M2 | 178.5 × 247.6 × 6.1 | 10.86 in, 1640 × 2360 native | 820 × 1180 | 2 | [Apple](https://support.apple.com/en-us/119894) |
