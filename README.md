@@ -93,3 +93,18 @@ English interface typography uses the approved Vewport identity font, Inter. Ara
 Auto and Web Preview now attempt `localhost`, `127.0.0.1`, `::1`, `.localhost`, `.local`, and private LAN IP targets directly in the browser iframe. No companion install, terminal command, pairing token, or Local Engine dialog is required for the first attempt. Local-target iframes alone receive the `loopback-network; local-network` Permissions Policy delegation; public website iframes do not receive those permissions. On Chrome 145+, the browser may show a one-time Loopback network permission prompt for localhost or Local network for private LAN addresses. Allow Vewport when prompted. If a target blocks iframe embedding or the browser permission is denied, use the optional Local Engine or open the target in a new tab. The hosted Vewport app does not proxy localhost through Vercel.
 
 Saved localhost URLs are not automatically navigated on initial page load. Press Go to start the first local navigation from a user gesture, as required by Chrome Local Network Access. After permission is granted, the browser remembers the site's permission.
+
+
+## 0.6.3 Safari localhost support
+
+Safari does not currently implement the Local Network Access permissions used by Chromium to embed a loopback or private-network HTTP target from a hosted HTTPS page. Vewport therefore does not start a doomed iframe or wait for a 25-second timeout in Safari. It offers a Safari-specific Local Vewport route instead.
+
+From a Mac terminal, in the Vewport repository folder run:
+
+```bash
+npm install
+npx playwright install chromium webkit
+npm run companion
+```
+
+Then click **Open Local Vewport** in the hosted Safari page. The companion serves the same Vewport workspace at `http://127.0.0.1:4178`; it auto-pairs on this exact loopback origin, receives the target URL through a validated local-workspace query parameter, and renders device previews using Playwright WebKit. Apple device profiles use WebKit by default as well. No pairing token is needed on the local workspace. Keep the terminal process running. This does not proxy localhost through Vercel or bypass Safari's security model. The direct iframe path remains available in browsers that support it.
