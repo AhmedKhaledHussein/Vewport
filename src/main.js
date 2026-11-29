@@ -10,7 +10,7 @@ import {installAdvanced} from './advanced.js';
 import {normalizeUrl, dimensions, validSize, fixPrompt, auditExpression} from './core.js';
 import {buildCatalog, normalizeDevice, profileSummary, getProfile} from './device-profiles.js';
 import {createDeviceFrame} from './device-renderers.js';
-import {calculateFitScale, physicalMetrics} from './physical-scale.js';
+import {calculateFitScale, physicalMetrics, fitPanelToShell} from './physical-scale.js';
 import './tokens.css';
 import './style.css';
 import './typography.css';
@@ -463,17 +463,13 @@ $('#custom').addEventListener('submit', event => {
     touch: group === 'Phone' || group === 'Tablet',
     source: 'User-defined custom profile',
   });
-  const bezelMm = 4;
-  const availableWidth = Math.max(1, outerWidth - bezelMm * 2);
-  const availableHeight = Math.max(1, outerHeight - bezelMm * 2);
-  const viewportRatio = width / height;
-  const panelWidth = Math.min(availableWidth, availableHeight * viewportRatio);
-  const panelHeight = panelWidth / viewportRatio;
+  const panel = fitPanelToShell(outerWidth, outerHeight, width, height, 4);
+  if (!panel) { status('Unable to fit this viewport inside the custom shell'); return; }
   custom.physical.outerWidthMm = outerWidth;
   custom.physical.outerHeightMm = outerHeight;
-  custom.physical.displayWidthMm = panelWidth;
-  custom.physical.displayHeightMm = panelHeight;
-  custom.physical.bezel = {top: (outerHeight - panelHeight) / 2, right: (outerWidth - panelWidth) / 2, bottom: (outerHeight - panelHeight) / 2, left: (outerWidth - panelWidth) / 2};
+  custom.physical.displayWidthMm = panel.width;
+  custom.physical.displayHeightMm = panel.height;
+  custom.physical.bezel = panel.bezel;
   custom.physical.cornerRadiusMm = Math.min(12, Math.min(outerWidth, outerHeight) * .12);
   custom.physical.displayMeasurement = 'user-defined-from-viewport-aspect-ratio';
   custom.shell.frameStyle = frameStyle;
