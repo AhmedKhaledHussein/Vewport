@@ -61,6 +61,7 @@ try {
     width: 393,
     height: 852,
     profile: 'iPhone 15',
+    engine: 'chromium',
     emulation: {
       deviceScaleFactor: 3,
       isMobile: true,
