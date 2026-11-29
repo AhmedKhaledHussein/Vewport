@@ -86,7 +86,26 @@ try {
 
   for (const engine of ['webkit', 'firefox']) {
     const id = engine + '-device';
-    await call('open', {id, url, width: 390, height: 844, engine});
+    const opened = await (await call('open', {
+      id, url, width: 390, height: 844, engine, profile: 'iPhone 15',
+      emulation: {
+        deviceScaleFactor: 3,
+        isMobile: true,
+        hasTouch: true,
+        userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',
+      },
+    })).json();
+    assert.equal(opened.engine, engine);
+    assert.equal(opened.emulation.userAgent, true);
+    if (engine === 'firefox') {
+      assert.equal(opened.emulation.deviceScaleFactor, 1);
+      assert.equal(opened.emulation.hasTouch, false);
+      assert.equal(opened.emulation.isMobile, false);
+    } else {
+      assert.equal(opened.emulation.deviceScaleFactor, 3);
+      assert.equal(opened.emulation.hasTouch, true);
+      assert.equal(opened.emulation.isMobile, false);
+    }
     const image = await call('frame', {id});
     assert.equal(image.headers.get('content-type'), 'image/jpeg');
     assert.ok((await image.arrayBuffer()).byteLength > 100);
