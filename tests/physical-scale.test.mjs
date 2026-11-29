@@ -88,6 +88,11 @@ test('distribution preserves order and gives equal gaps', () => {
 });
 
 test('matching Playwright descriptors enrich curated profiles with a real user agent', () => {
-  const enriched = buildCatalog([{id: 'iPhone 15', name: 'iPhone 15', userAgent: 'Vewport Test UA'}]);
-  assert.equal(getProfile('iPhone 15', enriched).viewport.userAgent, 'Vewport Test UA');
+  const enriched = buildCatalog([{id: 'iPhone 15', name: 'iPhone 15', width: 390, height: 844, dpr: 3, touch: true, mobile: true, userAgent: 'Vewport Test UA'}]);
+  const profile = getProfile('iPhone 15', enriched);
+  assert.equal(profile.viewport.userAgent, 'Vewport Test UA');
+  assert.equal(profile.viewport.width, 390);
+  assert.equal(profile.viewport.height, 844);
+  assert.equal(profile.viewport.hasTouch, true);
+  assert.equal(profile.viewport.isMobile, true);
 });
