@@ -206,6 +206,7 @@ Configured targets are macOS DMG/ZIP, Windows NSIS, and Linux AppImage. Packages
 | <code>npm run audit -- URL "iPhone 13" "Pixel 7"</code> | Audit a URL using named Playwright device profiles. |
 | <code>npm run audit:compare -- reports/baseline reports/current</code> | Compare screenshots from two audit runs and export pixel diffs. |
 | <code>npm run ai -- reports/&lt;run&gt;/audit.json</code> | Generate a coding-assistant repair prompt from an audit report. |
+| <code>npm run ai -- reports/&lt;run&gt;/audit.json --send --output reports/ai-review.md</code> | Request an optional AI review and save its review-only output locally. |
 
 ### Responsive audit example
 
@@ -230,10 +231,10 @@ npm run ai -- reports/<run>/audit.json
 To send the report to the OpenAI API, set <code>OPENAI_API_KEY</code> and <code>OPENAI_MODEL</code> in your local shell and add <code>--send</code>:
 
 ~~~bash
-OPENAI_API_KEY=your_key OPENAI_MODEL=your_model npm run ai -- reports/<run>/audit.json --send
+OPENAI_API_KEY=your_key OPENAI_MODEL=your_model npm run ai -- reports/<run>/audit.json --send --output reports/ai-review.md
 ~~~
 
-Review the report before sending it. It may contain target URLs and browser errors, and API charges may apply. Never commit API keys or other secrets.
+Review the report before sending it. It may contain target URLs and browser errors, and API charges may apply. Use `--output` to save the response for review. AI output is explicitly labelled as an untrusted proposal; Vewport never applies code changes automatically. Never commit API keys or other secrets.
 
 ---
 
