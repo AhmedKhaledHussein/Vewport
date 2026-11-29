@@ -172,6 +172,11 @@ try {
       const restoredFrame = page.locator('.device iframe.preview').first();
       await restoredFrame.waitFor();
       assert.equal(await restoredFrame.getAttribute('allow'), 'loopback-network; local-network', name + ': restored local preview');
+      await page.getByRole('button', {name: 'Row layout', exact: true}).click();
+      await page.setViewportSize({width: 390, height: 844});
+      assert.equal(await page.locator('#devices').evaluate(element => getComputedStyle(element).display), 'grid', name + ': mobile device grid');
+      assert.equal(await page.locator('.mini-sidebar').evaluate(element => getComputedStyle(element).display), 'flex', name + ': mobile developer toolbar');
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 2), name + ': mobile page avoids document-level horizontal overflow');
 
       assert.deepEqual(errors, [], name + ': application page errors');
       console.log(name + ' workspace smoke checks passed');
