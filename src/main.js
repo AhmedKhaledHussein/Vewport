@@ -279,8 +279,10 @@ $('#url-form').addEventListener('submit', event => { event.preventDefault(); nav
 
 const pairDialog = el('dialog', 'settings-dialog'); pairDialog.innerHTML = '<div class="dialog-head"><div><span class="eyebrow">Local Engine</span><h2>Interactive browser engine</h2><p>Use the companion for localhost, private networks, blocked embeds, and WebKit previews.</p></div><div id="pair-close"></div></div><div class="engine-steps"><strong>1. Start the engine in your Vewport project folder</strong><pre>npm install\nnpx playwright install chromium webkit\nnpm run companion</pre><strong>2. Open the local workspace or pair this tab</strong><button class="btn primary" id="open-local-workspace">Open Local Vewport</button><form id="pair-form"><input id="pair-token" type="password" autocomplete="off" required placeholder="Pairing token" aria-label="Pairing token"><button class="btn primary">Connect</button></form><p class="note" id="pair-error" role="status"></p><a class="engine-link" href="https://github.com/AhmedKhaledHussein/Vewport#local-engine" target="_blank" rel="noopener noreferrer">Installation guide ↗</a></div>'; document.body.append(pairDialog); $('#pair-close').append(button('Close', () => pairDialog.close(), 'close')); $('#open-local-workspace').addEventListener('click', () => openLocalWorkspace());
 const notifications = $('#notifications');
-const notificationObserver = new MutationObserver(() => { notifications.hidden = notifications.children.length === 0; });
+const syncNotificationStack = () => { [...notifications.children].forEach((node, index) => { node.style.setProperty('--toast-index', String(index)); node.style.setProperty('--toast-offset', `${index * 116}px`); }); notifications.hidden = notifications.children.length === 0; };
+const notificationObserver = new MutationObserver(syncNotificationStack);
 notificationObserver.observe(notifications, {childList: true});
+syncNotificationStack();
 const dismissNotification = node => { if (!node || node.classList.contains('toast-exit')) return; clearTimeout(node._toastTimer); node.classList.add('toast-exit'); setTimeout(() => node.remove(), 180); };
 const scheduleNotification = node => { clearTimeout(node._toastTimer); node._toastTimer = setTimeout(() => dismissNotification(node), 6000); };
 const showEngineHint = text => {

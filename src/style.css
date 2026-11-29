@@ -203,11 +203,9 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
 
 .notification-rail { position: fixed; z-index: 50; inset-inline-end: 24px; bottom: 24px; width: min(420px, calc(100vw - 48px)); display: flex; flex-direction: column-reverse; align-items: stretch; gap: 0; pointer-events: none; }
 .notification-rail[hidden] { display: none !important; }
-.notification-rail > * { pointer-events: auto; margin-block-start: -72px; animation: toast-enter .24s cubic-bezier(.2,.8,.2,1) both; transition: transform .24s cubic-bezier(.2,.8,.2,1), margin .24s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease, border-color .18s ease, background .18s ease; }
-.notification-rail > *:first-child { margin-block-start: 0; }
+.notification-rail > * { pointer-events: auto; margin-block-start: 0 !important; transform: translateY(var(--toast-offset, 0px)); animation: toast-enter .24s cubic-bezier(.2,.8,.2,1); transition: transform .24s cubic-bezier(.2,.8,.2,1), box-shadow .18s ease, border-color .18s ease, background .18s ease; }
 .notification-rail:hover { gap: 10px; }
-.notification-rail:hover > * { margin-block-start: 0; }
-.notification-rail:hover .device-state, .notification-rail:hover .engine-notification { margin-block-start: 0; }
+.notification-rail:hover > * { margin-block-start: 0 !important; transform: translateY(0); }
 .notification-rail > *:hover { transform: translateY(-4px) scale(1.012); border-color: var(--accent); background: var(--panel-2); box-shadow: 0 18px 42px #0007, 0 0 0 3px var(--accent-soft); }
 .notification-rail > *:active { transform: translateY(-1px) scale(.995); }
 .notification-rail > .toast-exit { pointer-events: none; animation: toast-exit .18s cubic-bezier(.4,0,1,1) both; }
@@ -219,13 +217,11 @@ html[dir="rtl"] .mini-sidebar { border-inline-start: 0; }
 .notification-close { flex: none; min-width: 28px; min-height: 28px; padding: 3px; margin: -7px -7px -3px 0; border: 0; border-radius: 8px; background: transparent; color: var(--muted); }
 .notification-close:hover { border: 0; background: var(--accent-soft); color: var(--accent); }
 .notification-rail .device-state, .notification-rail .engine-notification { position: relative; inset: auto; width: 100%; max-width: none; margin: 0; padding: 15px 18px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); color: var(--text); box-shadow: 0 12px 32px #0006; }
-.notification-rail .device-state, .notification-rail .engine-notification { margin-block-start: -72px; }
-.notification-rail > :first-child { margin-block-start: 0; }
 .notification-rail .device-state::before, .notification-rail .engine-notification::before { content: ''; position: absolute; inset-block: 0; inset-inline-start: 0; width: 3px; background: var(--accent); }
 .notification-rail .device-state { align-items: stretch; gap: 8px; text-align: start; }
 .notification-rail .device-state .state-mark { display: none; }
 .notification-rail .device-state .state-title { display: block; color: var(--text); font-size: 13px; line-height: 1.3; }
-.notification-rail .device-state .state-description { max-width: none; color: var(--muted); font-size: 11px; line-height: 1.45; }
+.notification-rail .device-state .state-description { display: -webkit-box; max-width: none; overflow: hidden; color: var(--muted); font-size: 11px; line-height: 1.45; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .notification-rail .state-actions, .notification-actions { justify-content: flex-start; gap: 6px; padding-inline-start: 40px; }
 .notification-rail .state-actions .btn, .notification-actions .btn { min-height: 28px; border-color: var(--line); background: var(--panel-2); color: var(--muted); font-size: 10px; }
 .notification-rail .state-actions .btn:hover, .notification-actions .btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
