@@ -13,7 +13,7 @@ async function consolePanel(){
   const refresh=button('Refresh console',()=>consolePanel(),'reload');
   const exportButton=button('Export console',async()=>{
     try{
-      const entries=s.remote?await bridge.call('console',s):getConsoleEntries().filter(item=>item.device===s.d.name);
+      const entries=s.remote?await bridge.call('console',s):getConsoleEntries().filter(item=>item.deviceId===s.id);
       download('vewport-console-'+s.d.name.replace(/[^a-z0-9]+/gi,'-')+'.json',JSON.stringify(entries,null,2));
     }catch(e){error(e)}
   },'copy');
@@ -22,7 +22,7 @@ async function consolePanel(){
   try{
     let entries=[];
     if(s.remote)entries=await bridge.call('console',s);
-    else if(desktop&&s.view)entries=getConsoleEntries().filter(item=>item.device===s.d.name);
+    else if(desktop&&s.view)entries=getConsoleEntries().filter(item=>item.deviceId===s.id);
     else throw Error('Console logs require Local Engine or Desktop.');
     const list=el('div','console-list');
     for(const item of entries.slice(-100)){
