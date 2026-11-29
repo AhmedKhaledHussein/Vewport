@@ -238,7 +238,7 @@ function load(slot, url, forceWeb = false) {
     view.addEventListener('did-start-loading', () => { if (current()) { slot.ready = false; previews.set(slot, 'loading', '', 'Desktop'); } });
     view.addEventListener('render-process-gone', () => { if (current()) previews.set(slot, 'crashed', '', 'Desktop'); });
     view.addEventListener('did-navigate', event => { if (current() && sync && active === slot.id && event.url !== slot.requested) { try { const next = normalizeUrl(event.url); slot.requested = next; currentUrl = next; $('#url').value = next; for (const other of slots.values()) if (other !== slot) load(other, next); persist(); } catch {} } });
-    view.addEventListener('console-message', event => { if (!current()) return; consoleEntries.push({device: slot.d.name, level: event.level, message: String(event.message).slice(0, 1000)}); if (consoleEntries.length > 300) consoleEntries.shift(); });
+    view.addEventListener('console-message', event => { if (!current()) return; consoleEntries.push({device: slot.d.name, level: event.level, message: String(event.message).slice(0, 1000), time: new Date().toISOString()}); if (consoleEntries.length > 300) consoleEntries.shift(); });
     view.addEventListener('dom-ready', () => { if (!current()) return; clearTimeout(slot.navTimer); slot.ready = true; previews.set(slot, 'ready', '', 'Desktop'); advanced?.applyProfile(slot); });
   } else {
     view.title = `${slot.d.name} preview`; view.setAttribute('sandbox', 'allow-scripts allow-forms allow-same-origin'); const permissions = iframePermissionsFor(url); if (permissions) view.setAttribute('allow', permissions); view.referrerPolicy = 'no-referrer';
@@ -336,7 +336,7 @@ if (!desktop) { $('.top-right').prepend(button('Local Engine', () => pairDialog.
 
 cloud = createCloud({el, button, status, slots, previews, dimensions});
 canvasTools = installCanvas({$, slots, status, size, persist, getZoom: () => canvasZoom, getScale, setScale: options => { if (options.mode === 'canvas-zoom' && options.zoom) setZoom(options.zoom); persist(); } });
-installPanels({$, el, button, slots, status, output, download, desktop, bridge, getActive: () => active, getReport: () => report, audit, dimensions});
+installPanels({$, el, button, slots, status, output, download, desktop, bridge, getActive: () => active, getReport: () => report, getConsoleEntries: () => consoleEntries, audit, dimensions});
 advanced = installAdvanced({desktop, $, el, button, slots, status, output, download, add, size, persist, dimensions, getReport: () => report, getUrl: () => currentUrl, getActive: () => active, load, navigateAll, resetWorkspace, enableActionSync: value => { actionSync = Boolean(value); }, getActionSync: () => actionSync});
 
 const enginePicker = $('#engine-picker');
