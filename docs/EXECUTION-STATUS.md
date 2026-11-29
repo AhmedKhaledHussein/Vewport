@@ -5,24 +5,25 @@ Repository: AhmedKhaledHussein/Vewport
 Baseline branch: main  
 Baseline commit: 312e9d103f57ee4c660c550b37af30d1c3ab317e  
 Execution branch: codex/master-overhaul-2026-11-29  
+Stage 01 implementation commit: 424a0788936c99c7de39f312f2086c298b10cca3  
 Application version at baseline: 0.7.0
 
 ## Baseline findings
 
 - The repository already contains a Vite web workspace, Playwright Local Engine companion, Electron desktop shell, responsive audit scripts, device profiles, canvas logic, synchronization code, and three Node unit-test files.
-- The CI workflow already attempts unit tests, build validation, browser smoke tests, and companion smoke tests.
-- The current CI workflow has a single verification job.
+- The baseline CI attempted unit tests, build validation, browser smoke tests, and companion smoke tests in a single job.
 - The latest baseline CI run (46216207249, attempt 1) failed before any job step was recorded.
 - A retry (attempt 2) also failed before any job step was recorded. The job reported runner ID 0, an empty runner name, and an empty steps array. GitHub did not provide downloadable job logs for that attempt.
-- This is evidence of a runner/job-start failure, not evidence that the application's unit, browser, or companion tests failed.
+- The first execution-branch run (46256638735) also failed before any step began, even with an explicit ubuntu-24.04 label. Its job reported runner ID 0 and an empty steps array.
+- This is evidence of a GitHub-hosted runner/job-start failure, not evidence that the application's unit, browser, or companion tests failed.
 - The latest Vercel deployment status recorded for the baseline commit was successful. This does not certify the Local Engine or desktop application.
-- Only the main branch existed at the time of the baseline inspection; no open pull requests were listed.
+- At baseline, only main existed and no open pull requests were listed. The isolated execution branch was then created.
 
 ## Stage status
 
 | Stage | Scope | Status |
 |---|---|---|
-| 01 | Restore CI, unit tests, browser tests, and companion tests | IN PROGRESS — runner startup must be resolved and test results collected |
+| 01 | Restore CI, unit tests, browser tests, and companion tests | IN PROGRESS — unit/build and browser jobs are now separated; runner startup and actual test results remain unverified |
 | 02 | Real Device Engine and verified device specifications | NOT STARTED |
 | 03 | Smart Canvas coordinate system, zoom, dragging, guides, and grouping | NOT STARTED |
 | 04 | Device Library and advanced custom profiles | NOT STARTED |
@@ -35,7 +36,9 @@ Application version at baseline: 0.7.0
 ## Stage 01 changes on the execution branch
 
 - Added a manual CI trigger and a concurrency policy.
-- Selected an explicit Ubuntu runner image to make runner allocation easier to diagnose.
+- Split unit tests, syntax checks, and the production build onto the lightweight ubuntu-slim runner.
+- Kept browser and Local Engine verification on ubuntu-24.04, where Playwright browser dependencies can be installed.
+- Added build-artifact transfer between the unit/build and browser jobs.
 - Expanded Playwright browser installation to Chromium, WebKit, and Firefox.
 - Expanded the workspace smoke test to run against all three browser engines.
 - Replaced the public GitHub dependency in the browser smoke test with a deterministic local HTTP fixture.
