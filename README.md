@@ -322,7 +322,7 @@ Please keep these limitations in mind:
 - **Desktop distribution is not signed:** platform packaging is configured, but signing and notarization still need to be set up and verified.
 - **Cloud Browser is an operator-only pilot:** it is disabled unless explicitly configured and security-reviewed. It is not a public browsing service. See [Cloud Browser notes](./docs/CLOUD.md).
 
-**Current branch verification:** the Vercel preview runs `npm run verify` and the latest inspected build passed **39/39 unit tests**, all configured JavaScript syntax checks, and the Vite production build; the preview returns HTTP 200. GitHub Actions hosted-runner assignment is still blocked before job steps begin. Playwright browser/Local Engine E2E and Electron packaging/signing have not yet been executed. See the [execution status](./docs/EXECUTION-STATUS.md), [implementation roadmap](./docs/ROADMAP.md), and [device specification notes](./docs/DEVICE-SPECIFICATIONS.md).
+**Current branch verification:** the Vercel preview runs `npm run verify` and the latest inspected build passed **39/39 unit tests**, all configured JavaScript syntax checks, and the Vite production build; the preview returns HTTP 200. GitHub Actions is manual-only while hosted-runner assignment remains blocked before job steps begin. Playwright browser/Local Engine E2E and Electron packaging/signing have not yet been executed. See the [execution status](./docs/EXECUTION-STATUS.md), [implementation roadmap](./docs/ROADMAP.md), and [device specification notes](./docs/DEVICE-SPECIFICATIONS.md).
 
 ---
 
