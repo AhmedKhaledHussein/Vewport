@@ -46,6 +46,7 @@ const storageKey = 'vewport.workspace.v2';
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(storageKey) || localStorage.getItem('vewport.workspace.v1') || '{}') || {}; } catch { saved = {}; }
 let customProfiles = Array.isArray(saved.customProfiles) ? saved.customProfiles.map(normalizeDevice).filter(Boolean) : [];
+let editingCustomId = null;
 const catalog = buildCatalog([...generatedCatalog, ...customProfiles]);
 let currentUrl = '';
 try {
@@ -115,7 +116,7 @@ app.innerHTML = `
   <aside id="tools-drawer" class="tools-drawer" hidden><div class="drawer-head"><div><span class="eyebrow">Workspace tools</span><strong>Tools</strong></div><button id="close-tools" class="btn icon-only" type="button" aria-label="Close">×</button></div><div class="tool-grid"><button type="button" data-tool="library">Device library</button><button type="button" data-tool="frames">Frame settings</button><button type="button" data-tool="layout">Layout</button><button type="button" data-tool="sync">Synchronization</button><button type="button" data-tool="audit">Responsive audit</button><button type="button" data-tool="capture">Screenshot</button></div></aside>
   <aside id="drawer" hidden><div class="drawer-head"><strong id="drawer-title">Diagnostics</strong><div id="drawer-actions" class="cluster"></div></div><pre id="output"></pre></aside>
   <footer><span id="footer-status">Vewport · every screen. one workspace.</span><span>v0.8.0</span></footer>
-  <dialog id="library"><div class="dialog-head"><div><span class="eyebrow">Device library</span><h2>Add device</h2><p>Model-aware profiles keep physical shell dimensions separate from browser viewport data.</p></div><div id="close-dialog"></div></div><div class="filters"><input id="search" placeholder="Search device profiles" aria-label="Search devices"><select id="category" aria-label="Device category"></select><select id="library-sort" aria-label="Sort devices"><option value="popular">Popular</option><option value="name">Name</option><option value="size">Physical size</option></select></div><div id="catalog"></div><form id="custom" class="custom-form"><div class="form-heading"><strong>Custom device</strong><span>Persisted locally</span></div><div class="custom-grid"><input id="custom-name" placeholder="Custom device" aria-label="Custom device name" maxlength="60"><input id="cw" type="number" placeholder="Viewport width" aria-label="Width" min="200" max="7680" required><input id="ch" type="number" placeholder="Viewport height" aria-label="Height" min="200" max="4320" required><input id="cdpr" type="number" placeholder="DPR" aria-label="DPR" min="0.5" max="8" step="0.125" value="1"><input id="ow" type="number" placeholder="Outer width mm" aria-label="Outer width" min="20" max="1000" value="72"><input id="oh" type="number" placeholder="Outer height mm" aria-label="Outer height" min="20" max="1000" value="148"><select id="frame-style" aria-label="Frame type"><option value="iphone">iPhone</option><option value="android">Android</option><option value="ipad">iPad</option><option value="macbook">MacBook</option><option value="windows-laptop">Windows laptop</option><option value="desktop">Desktop</option></select></div><button class="btn primary" type="submit">Add custom</button></form></dialog>`;
+  <dialog id="library"><div class="dialog-head"><div><span class="eyebrow">Device library</span><h2>Add device</h2><p>Model-aware profiles keep physical shell dimensions separate from browser viewport data.</p></div><div id="close-dialog"></div></div><div class="filters"><input id="search" placeholder="Search device profiles" aria-label="Search devices"><select id="category" aria-label="Device category"></select><select id="library-sort" aria-label="Sort devices"><option value="popular">Popular</option><option value="name">Name</option><option value="size">Physical size</option></select></div><div id="catalog"></div><form id="custom" class="custom-form"><div class="form-heading"><strong id="custom-heading">Custom device</strong><span id="custom-hint">Persisted locally</span></div><div class="custom-grid"><input id="custom-name" placeholder="Custom device" aria-label="Custom device name" maxlength="60"><input id="cw" type="number" placeholder="Viewport width" aria-label="Width" min="200" max="7680" required><input id="ch" type="number" placeholder="Viewport height" aria-label="Height" min="200" max="4320" required><input id="cdpr" type="number" placeholder="DPR" aria-label="DPR" min="0.5" max="8" step="0.125" value="1"><input id="ow" type="number" placeholder="Outer width mm" aria-label="Outer width" min="20" max="1000" value="72"><input id="oh" type="number" placeholder="Outer height mm" aria-label="Outer height" min="20" max="1000" value="148"><select id="frame-style" aria-label="Frame type"><option value="iphone">iPhone</option><option value="android">Android</option><option value="ipad">iPad</option><option value="macbook">MacBook</option><option value="windows-laptop">Windows laptop</option><option value="desktop">Desktop</option></select></div><div class="custom-actions"><button class="btn primary" id="custom-submit" type="submit">Add custom</button><button class="btn" id="custom-cancel" type="button" hidden>Cancel edit</button></div></form></dialog>`;
 
 const status = message => { $('#status').textContent = message; $('#footer-status').textContent = message; };
 $('#mode').textContent = desktop ? 'Desktop engine' : 'Web preview';
@@ -346,17 +347,100 @@ populateEnginePicker(); enginePicker.addEventListener('change', () => { engineMo
 if (!desktop) fetch('/api/cloud', {cache: 'no-store', headers: {Accept: 'application/json'}, signal: AbortSignal.timeout(4000)}).then(response => response.ok ? response.json() : null).then(data => { if (!data?.enabled) return; cloudAvailable = true; populateEnginePicker(); for (const slot of slots.values()) previews.refresh(slot); }).catch(() => {});
 
 const categories = ['All', 'Popular', 'Phones', 'Tablets', 'Laptops', 'Desktop', 'Favorites', 'Recently used', 'Custom']; for (const group of categories) { const option = el('option', '', group); option.value = group; $('#category').append(option); }
+function resetCustomEditor() {
+  editingCustomId = null;
+  $('#custom').reset();
+  $('#custom-heading').textContent = 'Custom device';
+  $('#custom-submit').textContent = 'Add custom';
+  $('#custom-cancel').hidden = true;
+}
+function editCustomProfile(device) {
+  editingCustomId = device.id;
+  $('#custom-heading').textContent = 'Edit custom device';
+  $('#custom-submit').textContent = 'Save custom';
+  $('#custom-cancel').hidden = false;
+  $('#custom-name').value = device.name;
+  $('#cw').value = device.viewport.width;
+  $('#ch').value = device.viewport.height;
+  $('#cdpr').value = device.viewport.dpr;
+  $('#ow').value = device.physical.outerWidthMm;
+  $('#oh').value = device.physical.outerHeightMm;
+  $('#frame-style').value = device.shell.frameStyle;
+  $('#custom').scrollIntoView({behavior: 'smooth', block: 'nearest'});
+  $('#custom-name').focus();
+}
+function removeCustomProfile(device) {
+  if (!confirm('Remove this custom profile from the device library? Existing workspace previews will remain.')) return;
+  customProfiles = customProfiles.filter(item => item.id !== device.id);
+  const index = catalog.findIndex(item => item.id === device.id);
+  if (index >= 0) catalog.splice(index, 1);
+  favorites.delete(device.id);
+  if (editingCustomId === device.id) resetCustomEditor();
+  persist();
+  renderCatalog();
+  status('Custom profile removed from library');
+}
 function renderCatalog() {
-  const query = $('#search').value.toLowerCase(); const group = $('#category').value; const sort = $('#library-sort').value; let list = catalog.filter(device => {
-    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query); const categoryMatch = group === 'All' || (group === 'Popular' && ['iPhone 17 Pro', 'iPhone 17', 'iPhone 15', 'iPad Air 11 M2', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S25', 'Galaxy S24', 'Pixel 9'].includes(device.id)) || (group === 'Phones' && device.category === 'phone') || (group === 'Tablets' && device.category === 'tablet') || (group === 'Laptops' && device.category === 'laptop') || (group === 'Desktop' && device.category === 'desktop') || (group === 'Favorites' && favorites.has(device.id)) || (group === 'Recently used' && recent.includes(device.id)) || (group === 'Custom' && device.metadata.physicalAccuracy === 'user-defined'); return matches && categoryMatch;
+  const query = $('#search').value.toLowerCase();
+  const group = $('#category').value;
+  const sort = $('#library-sort').value;
+  const popular = ['iPhone 17 Pro', 'iPhone 17', 'iPhone 15', 'iPad Air 11 M2', 'iPad (10th gen)', 'MacBook Air 13 M3', 'Galaxy S25', 'Galaxy S24', 'Pixel 9'];
+  const list = catalog.filter(device => {
+    const matches = `${device.name} ${device.manufacturer} ${device.model}`.toLowerCase().includes(query);
+    const categoryMatch = group === 'All'
+      || (group === 'Popular' && popular.includes(device.id))
+      || (group === 'Phones' && device.category === 'phone')
+      || (group === 'Tablets' && device.category === 'tablet')
+      || (group === 'Laptops' && device.category === 'laptop')
+      || (group === 'Desktop' && device.category === 'desktop')
+      || (group === 'Favorites' && favorites.has(device.id))
+      || (group === 'Recently used' && recent.includes(device.id))
+      || (group === 'Custom' && device.metadata.physicalAccuracy === 'user-defined');
+    return matches && categoryMatch;
   });
   const recentRank = id => { const index = recent.indexOf(id); return index < 0 ? Number.MAX_SAFE_INTEGER : index; };
   list.sort((a, b) => sort === 'size'
     ? (Number(b.physical.outerWidthMm) || 0) - (Number(a.physical.outerWidthMm) || 0)
     : sort === 'name' ? a.name.localeCompare(b.name) : recentRank(a.id) - recentRank(b.id));
-  const root = $('#catalog'); root.replaceChildren(); if (!list.length) root.append(el('p', 'note', 'No matching profiles.')); for (const device of list) { const row = el('div', 'catalog-item'); const info = el('div', 'catalog-info'); const physicalLabel = device.metadata.physicalAccuracy === 'unknown' ? 'physical specs unavailable' : `${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`; info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${physicalLabel}`)); const meta = el('div', 'catalog-meta'); const accuracyLabel = device.metadata.physicalAccuracy === 'unknown' ? 'viewport only' : device.metadata.accuracy; const accuracyClass = device.metadata.physicalAccuracy === 'unknown' ? 'approximate' : device.metadata.accuracy === 'verified' ? 'verified' : 'approximate'; meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', accuracyClass, accuracyLabel)); const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => { event.stopPropagation(); favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id); persist(); renderCatalog(); }, null, 'favorite-button'); star.textContent = favorites.has(device.id) ? '★' : '☆'; const addButton = button(`Add ${device.name}`, () => { if (add(device)) status(`${device.name} added`); }, 'plus', 'catalog-add'); row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : device.category === 'desktop' ? 'monitor' : 'monitor'), info, meta, star, addButton); root.append(row); }
+  const root = $('#catalog');
+  root.replaceChildren();
+  if (!list.length) root.append(el('p', 'note', 'No matching profiles.'));
+  for (const device of list) {
+    const row = el('div', 'catalog-item');
+    const info = el('div', 'catalog-info');
+    const physicalLabel = device.metadata.physicalAccuracy === 'unknown'
+      ? 'physical specs unavailable'
+      : `${device.physical.outerWidthMm} × ${device.physical.outerHeightMm} mm`;
+    info.append(el('strong', '', device.name), el('small', '', `${device.manufacturer} · ${device.viewport.width} × ${device.viewport.height} · ${physicalLabel}`));
+    const meta = el('div', 'catalog-meta');
+    const accuracyLabel = device.metadata.physicalAccuracy === 'unknown' ? 'viewport only' : device.metadata.accuracy;
+    const accuracyClass = device.metadata.physicalAccuracy === 'unknown' ? 'approximate' : device.metadata.accuracy === 'verified' ? 'verified' : 'approximate';
+    meta.append(el('span', '', `${device.viewport.dpr}× DPR`), el('span', accuracyClass, accuracyLabel));
+    const star = button(favorites.has(device.id) ? 'Remove favorite' : 'Add favorite', event => {
+      event.stopPropagation();
+      favorites.has(device.id) ? favorites.delete(device.id) : favorites.add(device.id);
+      persist();
+      renderCatalog();
+    }, null, 'favorite-button');
+    star.textContent = favorites.has(device.id) ? '★' : '☆';
+    const addButton = button(`Add ${device.name}`, () => {
+      if (add(device)) status(`${device.name} added`);
+    }, 'plus', 'catalog-add');
+    row.append(icon(device.category === 'tablet' ? 'tablet' : device.category === 'phone' ? 'phone' : 'monitor'), info, meta, star);
+    if (device.metadata.physicalAccuracy === 'user-defined') {
+      row.append(button('Edit custom profile', () => editCustomProfile(device), 'copy', 'catalog-add'));
+      row.append(button('Remove custom profile', () => removeCustomProfile(device), 'close', 'catalog-add'));
+    }
+    row.append(addButton);
+    root.append(row);
+  }
 }
-$('#search').addEventListener('input', renderCatalog); $('#category').addEventListener('change', renderCatalog); $('#library-sort').addEventListener('change', renderCatalog); $('#close-dialog').append(button('Close', () => $('#library').close(), 'close')); renderCatalog();
+$('#search').addEventListener('input', renderCatalog);
+$('#category').addEventListener('change', renderCatalog);
+$('#library-sort').addEventListener('change', renderCatalog);
+$('#close-dialog').append(button('Close', () => $('#library').close(), 'close'));
+$('#custom-cancel').addEventListener('click', resetCustomEditor);
+renderCatalog();
 $('#custom').addEventListener('submit', event => {
   event.preventDefault();
   const width = Number($('#cw').value);
@@ -369,8 +453,9 @@ $('#custom').addEventListener('submit', event => {
   if (!(outerWidth >= 20 && outerWidth <= 1000 && outerHeight >= 20 && outerHeight <= 1000)) { status('Outer dimensions must be between 20 and 1000 mm'); return; }
   if (!(dpr >= .5 && dpr <= 8)) { status('DPR must be between 0.5 and 8'); return; }
   const group = frameStyle === 'desktop' ? 'Desktop' : frameStyle.includes('ipad') ? 'Tablet' : frameStyle.includes('laptop') ? 'Laptop' : 'Phone';
+  const id = editingCustomId || `custom-${Date.now()}`;
   const custom = normalizeDevice({
-    id: `custom-${Date.now()}`,
+    id,
     name: $('#custom-name').value.trim() || 'Custom device',
     group, width, height, dpr,
     touch: group === 'Phone' || group === 'Tablet',
@@ -399,10 +484,35 @@ $('#custom').addEventListener('submit', event => {
   custom.metadata.accuracy = 'approximate';
   custom.metadata.physicalAccuracy = 'user-defined';
   custom.metadata.specificationSource = 'User-defined custom profile';
+  const wasEditing = Boolean(editingCustomId);
   customProfiles = [custom, ...customProfiles.filter(item => item.id !== custom.id)].slice(0, 40);
   const existing = catalog.findIndex(item => item.id === custom.id);
   if (existing >= 0) catalog.splice(existing, 1);
   catalog.push(custom);
+  if (wasEditing) {
+    for (const slot of slots.values()) {
+      if (slot.d.id !== custom.id) continue;
+      const frame = createDeviceFrame(custom);
+      slot.shell.replaceWith(frame.shell);
+      slot.notice.replaceWith(frame.notice);
+      Object.assign(slot, frame, {d: custom, view: null, ready: false});
+      slot.card.querySelector('.device-info strong').textContent = custom.name;
+      slot.card.setAttribute('aria-label', `${custom.name} device preview`);
+      size(slot);
+      if (slot.remote) bridge.close(slot).finally(() => { if (slot.requested) load(slot, slot.requested); });
+      else if (slot.requested) load(slot, slot.requested);
+      else if (!desktop && advanced?.sampleActive) advanced.sample(slot);
+    }
+    if (scaleMode === 'fit') recalculateFitScale();
+    for (const slot of slots.values()) size(slot);
+    canvasTools?.refresh();
+    resetCustomEditor();
+    persist();
+    renderCatalog();
+    status(`${custom.name} updated`);
+    return;
+  }
+  resetCustomEditor();
   if (add(custom)) {
     persist();
     renderCatalog();
