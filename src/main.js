@@ -29,6 +29,10 @@ const icon = name => {
     monitor: 'M3 4h18v13H3zM8 21h8m-4-4v4', phone: 'M7 3h10v18H7zM10 18h4', tablet: 'M5 3h14v18H5zM10 18h4',
     grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', align: 'M4 7h16M4 12h10M4 17h16',
     tool: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L4 17l3 3 5.3-5.3a4 4 0 0 0 5.4-5.4L15 12l-3-3z',
+    info: 'M12 10v7m0-11h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
+    warning: 'M12 3 2.5 20h19L12 3zm0 6v5m0 3h.01',
+    check: 'm5 12 4 4L19 6',
+    error: 'M12 8v5m0 3h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z',
   };
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
@@ -277,13 +281,14 @@ const pairDialog = el('dialog', 'settings-dialog'); pairDialog.innerHTML = '<div
 const notifications = $('#notifications');
 const notificationObserver = new MutationObserver(() => { notifications.hidden = notifications.children.length === 0; });
 notificationObserver.observe(notifications, {childList: true});
-const dismissNotification = node => { if (!node || node.classList.contains('toast-exit')) return; node.classList.add('toast-exit'); setTimeout(() => node.remove(), 180); };
+const dismissNotification = node => { if (!node || node.classList.contains('toast-exit')) return; clearTimeout(node._toastTimer); node.classList.add('toast-exit'); setTimeout(() => node.remove(), 180); };
+const scheduleNotification = node => { clearTimeout(node._toastTimer); node._toastTimer = setTimeout(() => dismissNotification(node), 6000); };
 const showEngineHint = text => {
   let hint = $('#engine-hint');
   if (!hint) {
     hint = el('div', 'engine-notification'); hint.id = 'engine-hint';
     const header = el('div', 'notification-header');
-    header.append(el('strong', 'notification-device', 'Workspace'), button('Dismiss notification', () => dismissNotification(hint), 'close', 'icon-only notification-close'));
+    header.append(icon('info'), el('strong', 'notification-device', 'Workspace'), button('Dismiss notification', () => dismissNotification(hint), 'close', 'icon-only notification-close'));
     const message = el('span', 'notification-message');
     const actions = el('div', 'notification-actions');
     actions.append(button('Open Local Vewport', () => openLocalWorkspace(), null, 'with-text'), button('Connect Local Engine', () => pairDialog.showModal(), null, 'with-text'));
@@ -292,11 +297,12 @@ const showEngineHint = text => {
   hint.querySelector('.notification-message').textContent = text;
   hint.hidden = false;
   notifications.hidden = false;
+  scheduleNotification(hint);
 };
 const hideEngineHint = () => dismissNotification($('#engine-hint'));
 
 const pairForm = $('#pair-form');
-previews = installPreviewStates({el, button, notificationRoot: notifications, connect: () => pairDialog.showModal(), retry: slot => load(slot, slot.requested), web: slot => load(slot, slot.requested, true), external, cancel: cancelPreview, cloud: slot => cloud?.show([slot]), openLocalWorkspace, isCloudAvailable: () => cloudAvailable});
+previews = installPreviewStates({el, button, icon, notificationRoot: notifications, connect: () => pairDialog.showModal(), retry: slot => load(slot, slot.requested), web: slot => load(slot, slot.requested, true), external, cancel: cancelPreview, cloud: slot => cloud?.show([slot]), openLocalWorkspace, isCloudAvailable: () => cloudAvailable});
 bridge = createBridge({status, slots, onState: (slot, state, detail) => previews.set(slot, state, detail, 'Local'), onDisconnect: () => { $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; showEngineHint('Local Engine disconnected. Reconnect to resume.'); }, onConnect: () => { $('#mode').textContent = 'Local Engine'; $('#engine-status').textContent = 'Local Engine'; hideEngineHint(); if (currentUrl && ['auto', 'local'].includes(engineMode)) for (const slot of slots.values()) { slot.notice.hidden = true; load(slot, currentUrl); } } });
 pairForm.addEventListener('submit', async event => { event.preventDefault(); const submit = event.target.querySelector('button'); submit.disabled = true; $('#pair-error').textContent = 'Connecting…'; try { await bridge.pair($('#pair-token').value); $('#pair-token').value = ''; pairDialog.close(); } catch (error) { $('#pair-error').textContent = error.message; } finally { submit.disabled = false; } });
 if (!desktop) { $('.top-right').prepend(button('Local Engine', () => pairDialog.showModal(), null, 'engine-button')); $('#mode').textContent = 'Engine disconnected'; $('#engine-status').textContent = 'Disconnected'; }
