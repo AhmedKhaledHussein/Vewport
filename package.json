@@ -1,6 +1,6 @@
 {
   "name": "vewport",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "main": "desktop/main.cjs",
@@ -20,7 +20,9 @@
     "test:browser": "node scripts/smoke.mjs",
     "audit:compare": "node scripts/compare.mjs",
     "companion": "npm run build && node scripts/companion.mjs",
-    "test:companion": "node scripts/companion-smoke.mjs"
+    "test:companion": "node scripts/companion-smoke.mjs",
+    "verify": "npm test && node --check src/main.js && node --check src/canvas.js && node --check src/physical-scale.js && node --check src/device-profiles.js && node --check src/device-renderers.js && node --check src/bridge.js && node --check src/panels.js && node --check src/sync.js && node --check src/sync-policy.js && node --check desktop/main.cjs && node --check desktop/preload.cjs && node --check scripts/companion.mjs && node --check scripts/smoke.mjs && node --check scripts/companion-smoke.mjs && node --check scripts/audit.mjs && node --check scripts/ai.mjs && node --check scripts/devices.mjs && npm run build",
+    "verify:e2e": "npm run test:browser && npm run test:companion"
   },
   "dependencies": {
     "playwright": "^1.51.1"

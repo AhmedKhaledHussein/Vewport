@@ -1,11 +1,17 @@
 name: CI
-on: [push, pull_request]
+on:
+  # Manual-only while GitHub-hosted runner allocation is blocked. Vercel runs npm run verify for preview deployments.
+  workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: vewport-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  verify:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+  unit:
+    name: Unit tests, syntax checks and production build
+    runs-on: windows-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -13,16 +19,48 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install --ignore-scripts --no-audit --no-fund
-      - run: npm test
-      - run: npm run build
-      - run: node --check desktop/main.cjs
-      - run: node --check scripts/companion.mjs
-      - run: node --check src/bridge.js
-      - run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:browser
-      - run: npm run test:companion
-      - uses: actions/upload-artifact@v4
+      - name: Install project dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Run full local verification
+        run: npm run verify
+      - name: Preserve production build
+        uses: actions/upload-artifact@v4
         with:
-          name: web-build
-          path: dist
+          name: vewport-web-build
+          path: dist/
+          if-no-files-found: error
+
+  browser:
+    name: Chromium, WebKit, Firefox and Local Engine verification
+    needs: unit
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install project dependencies
+        run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Restore production build
+        uses: actions/download-artifact@v4
+        with:
+          name: vewport-web-build
+          path: dist/
+      - name: Install all Playwright browser engines
+        run: npx playwright install chromium webkit firefox
+      - name: Run cross-browser workspace tests
+        run: npm run test:browser
+      - name: Run Local Engine companion tests
+        run: npm run test:companion
+      - name: Preserve browser and diagnostic artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vewport-browser-artifacts
+          path: |
+            test-results/
+            reports/
+          if-no-files-found: ignore
